@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>EverAfter</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EverAfter">
+<meta name="theme-color" content="#141024">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg0:#100d1d; --bg1:#1b1430; --bg2:#241a3f;
+  --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.10);
+  --text:#f1edfb; --muted:#a99fc6; --faint:#7d739e;
+  --gold:#e8b968; --gold-soft:rgba(232,185,104,.16);
+  --lav:#b7a5f7; --lav-soft:rgba(183,165,247,.14);
+  --green:#7fd6a4; --red:#e88989;
+  --radius:18px;
+  --serif:Georgia,'Times New Roman',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{
+  font-family:var(--sans); color:var(--text);
+  background:var(--bg0);
+  background-image:
+    radial-gradient(1200px 800px at 80% -10%, #2d1f52 0%, transparent 55%),
+    radial-gradient(900px 700px at -10% 30%, #1e1440 0%, transparent 50%),
+    radial-gradient(700px 500px at 60% 110%, #232 0%, transparent 60%);
+  background-attachment:fixed;
+  min-height:100vh; min-height:100dvh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.7}
+#app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:calc(var(--sat) + 14px) 18px calc(var(--sab) + 92px)}
+h1,h2,h3,.serif{font-family:var(--serif);font-weight:600;letter-spacing:.2px}
+h2{font-size:1.35rem;margin-bottom:2px}
+.sub{color:var(--muted);font-size:.86rem;line-height:1.45}
+.view{display:none;animation:fadein .25s ease}
+.view.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- cards & general ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card.gold{border-color:rgba(232,185,104,.35);background:linear-gradient(160deg,rgba(232,185,104,.10),rgba(255,255,255,.04))}
+.card h3{font-size:1.06rem;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.spacer{flex:1}
+.tag{display:inline-block;font-size:.7rem;letter-spacing:.8px;text-transform:uppercase;color:var(--gold);background:var(--gold-soft);border-radius:999px;padding:3px 10px;margin-bottom:8px}
+.tag.lav{color:var(--lav);background:var(--lav-soft)}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:none;font-size:1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px 20px;font-weight:600;font-size:.98rem;transition:transform .1s ease,opacity .2s;width:100%}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#e8b968,#d99a4e);color:#241a10}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.btn.small{width:auto;padding:8px 14px;font-size:.85rem;border-radius:11px}
+.btn.danger{background:rgba(232,137,137,.12);color:var(--red);border:1px solid rgba(232,137,137,.3)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.iconbtn{width:40px;height:40px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:1.05rem;flex:none}
+input[type=text],input[type=password],input[type=date],textarea,select{
+  width:100%;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;
+  color:var(--text);padding:12px 14px;font-size:1rem;font-family:inherit;outline:none;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--lav)}
+textarea{min-height:90px;resize:vertical;line-height:1.5}
+label.f{display:block;font-size:.78rem;letter-spacing:.5px;text-transform:uppercase;color:var(--faint);margin:14px 0 6px}
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a99fc6' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.divider{height:1px;background:var(--line);margin:16px 0}
+.center{text-align:center}
+.mt{margin-top:14px}.mb{margin-bottom:14px}
+.hidden{display:none!important}
+
+/* ---------- pills / choice chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:.88rem;color:var(--muted);transition:all .15s}
+.chip.sel{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+.optlist{display:flex;flex-direction:column;gap:9px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:.95rem;line-height:1.35;transition:all .15s;color:var(--text)}
+.opt .em{font-size:1.25rem;flex:none}
+.opt.sel{border-color:var(--gold);background:var(--gold-soft)}
+
+/* ---------- header ---------- */
+.apphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.apphead .brand{font-family:var(--serif);font-size:1.28rem;letter-spacing:.4px}
+.brand .star{color:var(--gold)}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#b7a5f7,#7a63d0);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.95rem;color:#221a44;border:none}
+
+/* ---------- streak / home ---------- */
+.streakcard{display:flex;align-items:center;gap:14px}
+.flame{font-size:2.1rem;filter:drop-shadow(0 0 12px rgba(232,185,104,.5))}
+.streaknum{font-family:var(--serif);font-size:1.9rem;line-height:1}
+.affirm-text{font-family:var(--serif);font-size:1.22rem;line-height:1.55;font-style:italic;margin:6px 0 4px}
+.homegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:left}
+.tile .em{font-size:1.5rem}
+.tile b{display:block;margin-top:8px;font-size:.95rem}
+.tile span{font-size:.78rem;color:var(--muted)}
+
+/* ---------- story ---------- */
+.storybody{font-family:var(--serif);font-size:1.13rem;line-height:1.8;white-space:pre-wrap;color:#f5f1ff}
+.storytitle{font-family:var(--serif);font-size:1.45rem;line-height:1.3;margin-bottom:4px}
+.storymeta{font-size:.78rem;color:var(--faint);margin-bottom:14px}
+.listitem{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line);width:100%;text-align:left;color:var(--text)}
+.listitem:last-child{border-bottom:none}
+.listitem .em{font-size:1.3rem;flex:none}
+.listitem .li-main{flex:1;min-width:0}
+.listitem .li-t{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listitem .li-s{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listitem .chev{color:var(--faint)}
+
+/* ---------- journey ---------- */
+.jgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:14px 0}
+.jday{aspect-ratio:1;border-radius:11px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:.82rem;color:var(--faint);position:relative}
+.jday.done{background:var(--gold-soft);border-color:var(--gold);color:var(--gold);font-size:1rem}
+.jday.today{border-color:var(--lav);color:var(--lav);box-shadow:0 0 0 1px var(--lav)}
+.jday.future{opacity:.4}
+.technique-steps{margin:10px 0 4px;padding-left:2px}
+.technique-steps li{list-style:none;display:flex;gap:10px;margin-bottom:9px;font-size:.92rem;line-height:1.45;color:var(--muted)}
+.technique-steps li::before{content:'✦';color:var(--gold);flex:none;margin-top:1px}
+
+/* ---------- tabbar ---------- */
+#tabbar{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:center;
+  background:rgba(18,14,33,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid var(--line);padding:8px 10px calc(var(--sab) + 8px)}
+#tabbar .inner{display:flex;width:100%;max-width:560px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--faint);font-size:.68rem;border-radius:12px}
+.tab .em{font-size:1.35rem;line-height:1;filter:grayscale(1) opacity(.65);transition:filter .2s}
+.tab.active{color:var(--gold)}
+.tab.active .em{filter:none}
+
+/* ---------- modal ---------- */
+#modal-wrap{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(8,5,18,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#modal-wrap.open{display:flex}
+#modal{width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;background:linear-gradient(180deg,#241b41,#1a1330);
+  border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 20px calc(var(--sab) + 24px);animation:slideup .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes slideup{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
+.modal-grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--sab) + 100px);z-index:200;
+  background:#2e2452;border:1px solid var(--line);color:var(--text);padding:11px 20px;border-radius:999px;font-size:.9rem;
+  opacity:0;pointer-events:none;transition:all .3s;max-width:85vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- onboarding ---------- */
+#view-onboard .hero{padding:12vh 8px 30px;text-align:center}
+#view-onboard .hero .moon{font-size:3.6rem;display:block;margin-bottom:18px;filter:drop-shadow(0 0 30px rgba(232,185,104,.45))}
+#view-onboard .hero h1{font-size:2rem;line-height:1.25;margin-bottom:12px}
+.progressdots{display:flex;gap:6px;justify-content:center;margin-bottom:22px}
+.pdot{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .2s}
+.pdot.on{background:var(--gold)}
+
+/* ---------- misc ---------- */
+.result-hero{text-align:center;padding:10px 0 4px}
+.result-hero .em{font-size:3rem;display:block;margin-bottom:10px}
+.letter-sealed{filter:blur(0);text-align:center;padding:22px 10px}
+.letter-sealed .em{font-size:2.4rem;display:block;margin-bottom:8px}
+audio{width:100%}
+.voicebar{display:flex;gap:8px;align-items:center;margin-top:12px}
+.voicebar input[type=range]{flex:1;accent-color:var(--gold)}
+#confetti-canvas{position:fixed;inset:0;z-index:300;pointer-events:none}
+.empty{padding:26px 10px;text-align:center;color:var(--faint);font-size:.9rem;line-height:1.5}
+.empty .em{display:block;font-size:2rem;margin-bottom:8px;opacity:.8}
+.counter{font-variant-numeric:tabular-nums}
+@media(min-width:600px){ body{font-size:17px} }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<canvas id="confetti-canvas" width="0" height="0"></canvas>
+<div id="app">
+<!-- ================= ONBOARDING ================= -->
+<section class="view" id="view-onboard">
+  <div id="ob-welcome">
+    <div class="hero">
+      <span class="moon">🌙</span>
+      <h1>Close your eyes.<br>Step into the life you're building.</h1>
+      <p class="sub">Personalized manifestation stories, daily rituals, and a technique matched to how your mind works — all private, all on your device.</p>
+    </div>
+    <button class="btn primary" onclick="OB.start()">Begin ✦</button>
+    <p class="sub center mt" style="font-size:.75rem">Your data never leaves this device.</p>
+  </div>
+
+  <div id="ob-name" class="hidden">
+    <div class="progressdots" id="ob-dots-name"></div>
+    <h2 class="serif">What should we call you?</h2>
+    <p class="sub mb">Just a first name is perfect.</p>
+    <input type="text" id="ob-name-input" placeholder="Your name" autocomplete="given-name" maxlength="24">
+    <button class="btn primary mt" onclick="OB.saveName()">Continue</button>
+  </div>
+
+  <div id="ob-quiz" class="hidden">
+    <div class="progressdots" id="ob-dots"></div>
+    <span class="tag" id="q-step">Question 1 of 5</span>
+    <h2 class="serif" id="q-title"></h2>
+    <p class="sub mb" id="q-sub"></p>
+    <div class="optlist" id="q-opts"></div>
+    <button class="btn primary mt hidden" id="q-next" onclick="OB.nextQ()">Continue</button>
+  </div>
+
+  <div id="ob-result" class="hidden">
+    <div class="result-hero">
+      <span class="em" id="r-icon">✨</span>
+      <span class="tag">Your practice</span>
+      <h2 class="serif" id="r-title"></h2>
+    </div>
+    <div class="card gold" id="r-card"></div>
+    <p class="sub center">We'll stick with this combo for 21 days, then check in.</p>
+    <button class="btn primary mt" onclick="OB.toGoal()">Set my first intention →</button>
+  </div>
+
+  <div id="ob-goal" class="hidden">
+    <span class="tag lav">First intention</span>
+    <h2 class="serif">What are you calling in?</h2>
+    <p class="sub mb">Be specific — stories work best with detail.</p>
+    <label class="f">Title</label>
+    <input type="text" id="ob-goal-title" placeholder="e.g. My dream design job">
+    <label class="f">Describe it</label>
+    <textarea id="ob-goal-desc" placeholder="What does life look and feel like when this is real?"></textarea>
+    <button class="btn primary mt" onclick="OB.finish()">Enter EverAfter ✦</button>
+  </div>
+</section>
+
+<!-- ================= HOME ================= -->
+<section class="view" id="view-home">
+  <div class="apphead">
+    <div class="brand"><span class="star">✦</span> EverAfter</div>
+    <button class="avatar" id="home-avatar" onclick="Nav.go('more')">E</button>
+  </div>
+
+  <div class="card streakcard">
+    <span class="flame">🔥</span>
+    <div>
+      <div class="streaknum counter" id="streak-num">0</div>
+      <div class="sub" id="streak-sub">day streak</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="sub center" style="font-size:.75rem" id="streak-best"></div>
+  </div>
+
+  <div class="card gold">
+    <span class="tag">Today's affirmation</span>
+    <p class="affirm-text" id="affirm-text"></p>
+    <div class="row mt">
+      <button class="btn ghost small" onclick="Affirm.speak()">🔊 Hear it</button>
+      <button class="btn ghost small" onclick="Affirm.next()">↻ Another</button>
+    </div>
+  </div>
+
+  <div class="card" id="gratitude-card">
+    <span class="tag lav">Gratitude flashcard</span>
+    <p class="serif" style="font-size:1.05rem;line-height:1.5;margin:4px 0 10px" id="grat-prompt"></p>
+    <div id="grat-input-wrap">
+      <textarea id="grat-input" placeholder="Write a few honest lines…"></textarea>
+      <button class="btn primary mt" onclick="Grat.save()">Save gratitude ✦</button>
+    </div>
+    <p class="sub hidden" id="grat-done" style="color:var(--green)">✓ Captured for today. Come back tomorrow.</p>
+  </div>
+
+  <div class="homegrid">
+    <button class="tile" onclick="Nav.go('story')"><span class="em">📖</span><b>New story</b><span>Step into your future</span></button>
+    <button class="tile" onclick="Nav.go('journey')"><span class="em">🌌</span><b>Journey</b><span id="tile-journey-sub">21-day practice</span></button>
+    <button class="tile" onclick="Evidence.open()"><span class="em">🔎</span><b>Evidence</b><span>Log a sign</span></button>
+    <button class="tile" onclick="Letters.open()"><span class="em">💌</span><b>Future self</b><span>Write a letter</span></button>
+  </div>
+
+  <div class="card" id="home-technique"></div>
+</section>
+
+<!-- ================= STORY ================= -->
+<section class="view" id="view-story">
+  <div class="apphead"><h2>Stories</h2>
+    <button class="btn primary small" onclick="Story.openCreate()">+ New story</button>
+  </div>
+  <div id="story-reader" class="hidden">
+    <button class="btn ghost small mb" onclick="Story.closeReader()">← All stories</button>
+    <div class="card">
+      <div class="storytitle" id="rd-title"></div>
+      <div class="storymeta" id="rd-meta"></div>
+      <div class="storybody" id="rd-body"></div>
+      <div class="divider"></div>
+      <div class="row">
+        <button class="btn ghost small" id="rd-listen" onclick="TTS.toggleStory()">▶︎ Listen</button>
+        <button class="btn ghost small" onclick="Story.remix()">✨ Remix</button>
+        <div class="spacer"></div>
+        <button class="iconbtn" onclick="Story.del()" title="Delete">🗑</button>
+      </div>
+      <div class="voicebar">
+        <span class="sub" style="font-size:.75rem">Speed</span>
+        <input type="range" min="0.6" max="1.3" step="0.05" id="tts-rate" onchange="TTS.setRate(this.value)">
+      </div>
+    </div>
+  </div>
+  <div id="story-list-wrap">
+    <div class="card" id="story-list"></div>
+  </div>
+</section>
+
+<!-- ================= JOURNEY ================= -->
+<section class="view" id="view-journey">
+  <div class="apphead"><h2>21-Day Journey</h2><span class="tag" id="j-daytag"></span></div>
+  <div class="card">
+    <div id="j-intro"></div>
+    <div class="jgrid" id="j-grid"></div>
+    <button class="btn primary" id="j-mark" onclick="Journey.markToday()">I practiced today ✦</button>
+    <p class="sub center mt hidden" id="j-marked" style="color:var(--green)">✓ Beautiful. See you tomorrow.</p>
+  </div>
+  <div class="card" id="j-technique"></div>
+  <div class="card">
+    <div class="row between"><h3>🔎 Evidence journal</h3>
+      <button class="btn ghost small" onclick="Evidence.open()">+ Log</button></div>
+    <p class="sub">Small signs it's already working — synchronicities, compliments, shifts.</p>
+    <div id="evidence-list"></div>
+  </div>
+</section>
+
+<!-- ================= MORE ================= -->
+<section class="view" id="view-more">
+  <div class="apphead"><h2>More</h2></div>
+
+  <div class="card">
+    <h3>💌 Letters from your future self</h3>
+    <p class="sub">Sealed until their open date.</p>
+    <div id="letters-list"></div>
+    <button class="btn ghost mt" onclick="Letters.open()">Write a letter</button>
+  </div>
+
+  <div class="card">
+    <h3>🎯 Intentions</h3>
+    <div id="goals-list"></div>
+    <button class="btn ghost mt" onclick="Goals.openCreate()">+ New intention</button>
+  </div>
+
+  <div class="card">
+    <h3>🙏 Gratitude history</h3>
+    <div id="grat-history"></div>
+  </div>
+
+  <div class="card">
+    <h3>🎧 Soundscape</h3>
+    <p class="sub mb">Ambient backdrop for practice. Generated on-device.</p>
+    <div class="chips" id="sound-chips">
+      <button class="chip" data-s="off" onclick="Sound.set('off')">Off</button>
+      <button class="chip" data-s="rain" onclick="Sound.set('rain')">🌧 Rain</button>
+      <button class="chip" data-s="ocean" onclick="Sound.set('ocean')">🌊 Ocean</button>
+      <button class="chip" data-s="night" onclick="Sound.set('night')">🌌 Night drone</button>
+    </div>
+    <div class="voicebar"><span class="sub" style="font-size:.75rem">Volume</span>
+      <input type="range" min="0" max="1" step="0.05" value="0.5" id="sound-vol" oninput="Sound.vol(this.value)"></div>
+  </div>
+
+  <div class="card">
+    <h3>👥 Profiles <span class="sub" id="profile-count"></span></h3>
+    <div id="profiles-list"></div>
+    <button class="btn ghost mt" id="profile-add" onclick="Profiles.add()">+ Add profile</button>
+  </div>
+
+  <div class="card">
+    <h3>⚙️ Settings</h3>
+    <label class="f">Voice for listening</label>
+    <select id="voice-select" onchange="TTS.setVoice(this.value)"></select>
+    <label class="f">Story writer</label>
+    <select id="mode-select" onchange="Settings.setMode(this.value)">
+      <option value="auto">Auto — AI when key is set, else built-in</option>
+      <option value="local">Built-in writer (free, offline)</option>
+      <option value="ai">Claude AI (needs API key)</option>
+    </select>
+    <label class="f">Anthropic API key (optional)</label>
+    <input type="password" id="apikey-input" placeholder="sk-ant-…" autocomplete="off">
+    <p class="sub mt" style="font-size:.75rem">Stored only on this device. Calls Anthropic directly — no middleman. ~$0.001 per story with Haiku. Get a key at console.anthropic.com.</p>
+    <button class="btn ghost mt" onclick="Settings.saveKey()">Save key</button>
+  </div>
+
+  <div class="card">
+    <h3>💾 Backup</h3>
+    <p class="sub mb">Data lives in this browser's storage. Export now and then — clearing website data erases it.</p>
+    <div class="row">
+      <button class="btn ghost small" onclick="Backup.exportData()">⬇︎ Export</button>
+      <button class="btn ghost small" onclick="document.getElementById('import-file').click()">⬆︎ Import</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden" onchange="Backup.importData(this)">
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="sub" style="font-size:.78rem;line-height:1.6">EverAfter Lite · personal edition · your goals and stories are yours alone.<br>
+    This is a wellness &amp; visualization tool, not a substitute for mental health care.</p>
+    <button class="btn danger small mt" onclick="Profiles.resetAll()">Erase everything</button>
+  </div>
+</section>
+
+</div><!-- /#app -->
+
+<!-- ================= TAB BAR ================= -->
+<nav id="tabbar"><div class="inner">
+  <button class="tab" data-v="home" onclick="Nav.go('home')"><span class="em">🏠</span>Home</button>
+  <button class="tab" data-v="story" onclick="Nav.go('story')"><span class="em">📖</span>Stories</button>
+  <button class="tab" data-v="journey" onclick="Nav.go('journey')"><span class="em">🌌</span>Journey</button>
+  <button class="tab" data-v="more" onclick="Nav.go('more')"><span class="em">✨</span>More</button>
+</div></nav>
+
+<!-- ================= MODAL ================= -->
+<div id="modal-wrap" onclick="if(event.target===this)Modal.close()">
+  <div id="modal"><div class="modal-grab"></div><div id="modal-body"></div></div>
+</div>
+<div id="toast"></div>
+<script>
+/* ============================================================
+   EverAfter Lite — single-file personal manifestation app
+   All data lives in localStorage on this device.
+   ============================================================ */
+'use strict';
+
+/* ---------------- utils ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const daysBetween = (a, b) => Math.round((new Date(b+'T12:00') - new Date(a+'T12:00')) / 86400000);
+const fmtDate = s => new Date(s + (s.length===10 ? 'T12:00' : '')).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+function mulberry32(seed){ let a = seed>>>0; return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+const pick = (rng, arr) => arr[Math.floor(rng()*arr.length)];
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), 2600); }
+
+const Modal = {
+  open(html){ $('modal-body').innerHTML = html; $('modal-wrap').classList.add('open'); },
+  close(){ $('modal-wrap').classList.remove('open'); }
+};
+
+/* ---------------- store ---------------- */
+const DB_KEY = 'everafter.v1';
+const KEY_KEY = 'everafter.apikey'; // kept out of exports on purpose
+
+const Store = {
+  db: null,
+  load(){
+    try { this.db = JSON.parse(localStorage.getItem(DB_KEY)) || null; } catch(e){ this.db = null; }
+    if (!this.db) this.db = { version: 1, currentProfileId: null, profiles: [] };
+  },
+  save(){ localStorage.setItem(DB_KEY, JSON.stringify(this.db)); },
+  get p(){ return this.db.profiles.find(x => x.id === this.db.currentProfileId) || null; },
+  newProfile(name){
+    return { id: uid(), name, createdAt: todayStr(),
+      quiz: null, goals: [], stories: [], gratitude: [], evidence: [], letters: [],
+      journey: { startedAt: null, days: {}, cycles: 0 },
+      streak: { current: 0, longest: 0, last: null },
+      settings: { voiceURI: null, rate: 0.95, mode: 'auto', affirmSeed: 0 } };
+  }
+};
+
+/* ---------------- techniques ---------------- */
+const TECHNIQUES = {
+  scripting:     { name:'Scripting', icon:'✍️', time:'~10 min', when:'morning or night',
+    desc:'Write about your desired life in the present tense, as if journaling from inside it.',
+    steps:['Open your story or a blank page and settle in.','Write (or read) 5–15 present-tense sentences about life with your intention fulfilled.','Add sensory detail — what you see, hear and feel.','Close by writing one line of thanks, as if it already happened.'] },
+  visualization: { name:'Guided Visualization', icon:'🌌', time:'~10–15 min', when:'a quiet moment',
+    desc:'Listen to your story with eyes closed and mentally rehearse the scene like an athlete.',
+    steps:['Sit or lie down somewhere undisturbed. Headphones help.','Play your story in Listen mode, eyes closed.','Place yourself inside the scene — not watching it, living it.','When it ends, hold the feeling for three slow breaths.'] },
+  '369':         { name:'3-6-9 Method', icon:'🔢', time:'~5 min, spread out', when:'morning · midday · night',
+    desc:'Write your core intention 3 times in the morning, 6 at midday, 9 before bed.',
+    steps:['Distill your intention into one short present-tense line.','Morning: write it 3 times, slowly.','Midday: write it 6 times.','Night: write it 9 times and let it be the last thing on your mind.'] },
+  affirmation:   { name:'Affirmations', icon:'🗣', time:'~3 min', when:'throughout the day',
+    desc:'Short present-tense statements repeated until they feel like facts.',
+    steps:["Take today's affirmation from your Home screen.",'Say it out loud 5 times — or use 🔊 Hear it and repeat along.','Say it to yourself in a mirror once, if you can.','Return to it whenever doubt shows up today.'] },
+  whisper:       { name:'Whisper Method', icon:'🤫', time:'~5 min', when:'a calm, private moment',
+    desc:'Visualize softly whispering your wish, as if to someone you trust completely.',
+    steps:['Close your eyes and picture the person or presence your intention involves.','Imagine leaning in and whispering your wish to them, gently.','Watch them receive it — a nod, a smile.','Whisper "thank you" and release it.'] },
+  pillow:        { name:'Pillow Method', icon:'🛏', time:'~5 min', when:'right before sleep',
+    desc:'Fall asleep with your intention as the last thought of the day.',
+    steps:['Write your intention on paper (or read your story) in bed.','Place the paper under your pillow.','As you drift off, replay one vivid scene from your story.','Let sleep take it from there.'] }
+};
+
+/* ---------------- quiz (from the build kit, verbatim logic) ---------------- */
+const QUIZ = [
+  { q:'When you imagine something, what comes first?', sub:'There is no wrong answer.', multi:false, opts:[
+    ['🖼','A picture or a scene','visual'], ['🎶','A voice, music, or conversation','auditory'],
+    ['💫','A feeling in my body','kinesthetic'], ['📝','Words or sentences','verbal']] },
+  { q:'What do you most want to manifest right now?', sub:'Pick what pulls strongest today.', multi:false, opts:[
+    ['💰','Career, money, abundance','abundance'], ['❤️','Love, relationships, connection','relationships'],
+    ['🌿','Health, body, energy','health'], ['🕊','Peace, confidence, self-worth','inner'],
+    ['🎯','A specific event or thing','specific']] },
+  { q:'How much time can you realistically commit per day?', sub:'Honesty beats ambition here.', multi:false, opts:[
+    ['⚡','Under 5 minutes','micro'], ['☕','5–15 minutes','light'], ['🧘','15+ minutes','deep']] },
+  { q:'When do you prefer to practice?', sub:'', multi:false, opts:[
+    ['🌅','Morning, to set intention','morning'], ['🔄','Throughout the day','distributed'], ['🌙','Before sleep','night']] },
+  { q:'What has worked for you in the past?', sub:'Pick any that apply.', multi:true, opts:[
+    ['📓','Journaling','writing'], ['🧘','Meditation','meditation'], ['🖼','Vision boards','visual2'],
+    ['🔁','Repeating phrases to myself','repetition'], ['🤷','Nothing has really worked','novice']] }
+];
+
+function recommend(tags){
+  const has = t => tags.includes(t);
+  if (has('auditory') && (has('night') || has('deep'))) return ['visualization','pillow'];
+  if (has('visual') && has('writing'))                  return ['scripting','visualization'];
+  if (has('micro') && has('distributed'))               return ['369','affirmation'];
+  if (has('kinesthetic') && has('meditation'))          return ['visualization','affirmation'];
+  if (has('repetition') || has('novice'))               return ['affirmation','369'];
+  if (has('night') && has('inner'))                     return ['pillow','scripting'];
+  if (has('relationships'))                             return ['whisper','scripting'];
+  return ['scripting','visualization'];
+}
+
+/* ---------------- navigation ---------------- */
+const Nav = {
+  current: 'home',
+  go(v){
+    this.current = v;
+    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+    $('view-' + v).classList.add('active');
+    document.querySelectorAll('#tabbar .tab').forEach(t => t.classList.toggle('active', t.dataset.v === v));
+    $('tabbar').style.display = (v === 'onboard') ? 'none' : '';
+    TTS.stop();
+    if (v === 'home') Home.render();
+    if (v === 'story') Story.renderList();
+    if (v === 'journey') Journey.render();
+    if (v === 'more') More.render();
+    window.scrollTo(0, 0);
+  }
+};
+
+/* ---------------- onboarding ---------------- */
+const OB = {
+  qi: 0, answers: [], picked: [], name: '',
+  show(id){ ['ob-welcome','ob-name','ob-quiz','ob-result','ob-goal'].forEach(x => $(x).classList.toggle('hidden', x !== id)); window.scrollTo(0,0); },
+  start(){ this.show('ob-name'); setTimeout(()=>$('ob-name-input').focus(), 100); },
+  saveName(){
+    const n = $('ob-name-input').value.trim();
+    if (!n) return toast('Tell us your name ✦');
+    this.name = n; this.qi = 0; this.answers = [];
+    this.show('ob-quiz'); this.renderQ();
+  },
+  renderQ(){
+    const q = QUIZ[this.qi]; this.picked = [];
+    $('q-step').textContent = `Question ${this.qi+1} of 5`;
+    $('q-title').textContent = q.q;
+    $('q-sub').textContent = q.sub;
+    $('ob-dots').innerHTML = QUIZ.map((_,i)=>`<span class="pdot ${i<=this.qi?'on':''}"></span>`).join('');
+    $('q-opts').innerHTML = q.opts.map((o,i) =>
+      `<button class="opt" data-i="${i}" onclick="OB.pick(${i})"><span class="em">${o[0]}</span>${esc(o[1])}</button>`).join('');
+    $('q-next').classList.toggle('hidden', !q.multi);
+  },
+  pick(i){
+    const q = QUIZ[this.qi];
+    if (q.multi){
+      const idx = this.picked.indexOf(i);
+      idx >= 0 ? this.picked.splice(idx,1) : this.picked.push(i);
+      document.querySelectorAll('#q-opts .opt').forEach(el => el.classList.toggle('sel', this.picked.includes(+el.dataset.i)));
+    } else {
+      this.picked = [i];
+      document.querySelectorAll('#q-opts .opt').forEach(el => el.classList.toggle('sel', +el.dataset.i === i));
+      setTimeout(()=>this.nextQ(), 220);
+    }
+  },
+  nextQ(){
+    const q = QUIZ[this.qi];
+    if (!this.picked.length) return toast('Pick at least one');
+    this.answers.push(this.picked.map(i => q.opts[i][2]));
+    this.qi++;
+    if (this.qi < QUIZ.length) return this.renderQ();
+    this.showResult();
+  },
+  showResult(){
+    const tags = this.answers.flat();
+    const [p, s] = recommend(tags);
+    this.rec = { tags, p, s };
+    const P = TECHNIQUES[p], S = TECHNIQUES[s];
+    const when = tags.includes('night') ? 'night' : tags.includes('morning') ? 'morning' : 'day';
+    $('r-icon').textContent = P.icon;
+    $('r-title').textContent = P.name;
+    $('r-card').innerHTML = `
+      <p style="line-height:1.6">Based on your answers, start with <b>${P.name}</b> every <b>${when}</b>.
+      On days you have less time, do <b>${S.name}</b> ${S.icon} instead.</p>
+      <div class="divider"></div>
+      <p class="sub">${esc(P.desc)}</p>`;
+    this.show('ob-result');
+  },
+  toGoal(){ this.show('ob-goal'); },
+  finish(){
+    const title = $('ob-goal-title').value.trim();
+    if (!title) return toast('Give your intention a name ✦');
+    const p = Store.newProfile(this.name);
+    const tags = this.rec.tags;
+    p.quiz = { tags, style: tags[0], primary: this.rec.p, secondary: this.rec.s,
+      time: tags.includes('morning') ? 'morning' : tags.includes('night') ? 'night' : 'distributed',
+      category: this.answers[1][0], completedAt: todayStr() };
+    p.goals.push({ id: uid(), title, category: this.answers[1][0],
+      description: $('ob-goal-desc').value.trim(), active: true, createdAt: todayStr() });
+    p.journey.startedAt = todayStr();
+    Store.db.profiles.push(p);
+    Store.db.currentProfileId = p.id;
+    Store.save();
+    Streak.touch(false);
+    confetti();
+    Nav.go('home');
+    toast(`Welcome, ${p.name} ✦`);
+  }
+};
+
+/* ---------------- profiles ---------------- */
+const Profiles = {
+  add(){
+    if (Store.db.profiles.length >= 5) return toast('Up to 5 profiles per device');
+    Store.db.currentProfileId = null; Store.save();
+    OB.qi = 0; OB.answers = [];
+    Nav.go('onboard'); OB.show('ob-welcome');
+  },
+  switchTo(id){
+    Store.db.currentProfileId = id; Store.save();
+    TTS.stop(); Sound.set('off');
+    Nav.go('home');
+    toast(`Hi again, ${Store.p.name} ✦`);
+  },
+  remove(id){
+    const pr = Store.db.profiles.find(x => x.id === id);
+    if (!confirm(`Delete profile "${pr.name}" and all of its data? This cannot be undone.`)) return;
+    Store.db.profiles = Store.db.profiles.filter(x => x.id !== id);
+    if (Store.db.currentProfileId === id) Store.db.currentProfileId = Store.db.profiles[0]?.id || null;
+    Store.save();
+    Store.db.currentProfileId ? More.render() : (Nav.go('onboard'), OB.show('ob-welcome'));
+  },
+  resetAll(){
+    if (!confirm('Erase ALL profiles and data on this device?')) return;
+    if (!confirm('Really sure? There is no undo. (Export a backup first?)')) return;
+    localStorage.removeItem(DB_KEY); localStorage.removeItem(KEY_KEY);
+    location.reload();
+  }
+};
+
+/* ---------------- streak + confetti ---------------- */
+const Streak = {
+  touch(celebrate = true){
+    const p = Store.p; if (!p) return;
+    const t = todayStr(), s = p.streak;
+    if (s.last === t) return;
+    s.current = (s.last && daysBetween(s.last, t) === 1) ? s.current + 1 : 1;
+    s.longest = Math.max(s.longest, s.current);
+    s.last = t;
+    Store.save();
+    if (celebrate){ confetti(); toast(`🔥 ${s.current}-day streak!`); }
+    if (Nav.current === 'home') Home.render();
+  }
+};
+
+function confetti(){
+  const cv = $('confetti-canvas'), ctx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ['#e8b968','#b7a5f7','#f5f1ff','#7fd6a4','#e88989'];
+  const parts = Array.from({length: 90}, () => ({
+    x: innerWidth/2 + (Math.random()-.5)*120, y: innerHeight*0.35,
+    vx: (Math.random()-.5)*11, vy: -Math.random()*11 - 3,
+    r: Math.random()*5+2, c: colors[Math.floor(Math.random()*colors.length)],
+    a: Math.random()*Math.PI, va: (Math.random()-.5)*.3 }));
+  let frames = 0;
+  (function step(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.28; p.a+=p.va;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
+      ctx.fillStyle=p.c; ctx.globalAlpha=Math.max(0,1-frames/90);
+      ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r); ctx.restore(); });
+    if (++frames < 95) requestAnimationFrame(step); else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* ---------------- star field ---------------- */
+(function stars(){
+  const cv = $('stars'), ctx = cv.getContext('2d');
+  function draw(){
+    cv.width = innerWidth; cv.height = innerHeight;
+    const rng = mulberry32(42);
+    for (let i=0;i<140;i++){
+      const x = rng()*cv.width, y = rng()*cv.height, r = rng()*1.3+.2;
+      ctx.beginPath(); ctx.arc(x,y,r,0,7);
+      ctx.fillStyle = `rgba(${rng()>.8?'232,185,104':'220,214,255'},${rng()*.5+.15})`;
+      ctx.fill();
+    }
+  }
+  draw(); addEventListener('resize', draw);
+})();
+</script>
+<script>
+/* ---------------- home ---------------- */
+const Home = {
+  render(){
+    const p = Store.p; if (!p) return;
+    $('home-avatar').textContent = p.name[0].toUpperCase();
+    $('streak-num').textContent = p.streak.current;
+    $('streak-sub').textContent = p.streak.current === 1 ? 'day streak' : 'day streak';
+    $('streak-best').textContent = p.streak.longest > 1 ? `best · ${p.streak.longest}` : '';
+    Affirm.render();
+    Grat.render();
+    // journey tile
+    const d = Journey.dayNumber();
+    $('tile-journey-sub').textContent = d ? `Day ${Math.min(d,21)} of 21` : '21-day practice';
+    // technique card
+    const q = p.quiz, P = TECHNIQUES[q.primary], S = TECHNIQUES[q.secondary];
+    $('home-technique').innerHTML = `
+      <span class="tag">Your practice</span>
+      <h3>${P.icon} ${P.name}</h3>
+      <p class="sub">${esc(P.desc)}</p>
+      <ul class="technique-steps">${P.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+      <div class="divider"></div>
+      <p class="sub">Short on time? <b>${S.icon} ${S.name}</b> — ${esc(S.desc)}</p>`;
+  }
+};
+
+/* ---------------- affirmations (built-in generator, daily) ---------------- */
+const AFFIRM_TPL = {
+  abundance: ['Money moves toward {me} with ease.','{I} am paid generously for what {I} love.','Opportunities find {me} daily.','{My} work creates real value, and value returns.','{I} am building wealth calmly and surely.'],
+  relationships: ['{I} give and receive love freely.','The right people recognize {me}.','{I} am easy to love and easy to be with.','Deep connection is {my} natural state.','Love meets {me} exactly where {I} am.'],
+  health: ['{My} body grows stronger every day.','Energy flows through {me} freely.','{I} treat {my} body like the home it is.','Every breath restores {me}.','{I} am healing, steadily and honestly.'],
+  inner: ['{I} am enough, exactly as {I} am.','Calm is {my} default setting.','{I} speak to {myself} with kindness.','{My} confidence grows every time {I} show up.','{I} release what {I} cannot control.'],
+  specific: ['What {I} seek is already on its way to {me}.','{I} am ready to receive it.','Every day it gets closer, and so do {I}.','{I} act as if it is already done.','{My} intention is clear, and the path is opening.'],
+  generic: ['{I} trust the timing of {my} life.','{I} am the author of what happens next.','Gratitude turns what {I} have into enough.','{I} move toward {my} future self today.']
+};
+const Affirm = {
+  current: '',
+  todaysPool(){
+    const p = Store.p, g = p.goals.find(x=>x.active) || p.goals[0];
+    const cat = g?.category || p.quiz?.category || 'generic';
+    return [...(AFFIRM_TPL[cat] || []), ...AFFIRM_TPL.generic];
+  },
+  render(){
+    const p = Store.p;
+    const pool = this.todaysPool();
+    const seed = hashStr(todayStr() + p.id) + (p.settings.affirmSeed || 0);
+    const raw = pool[seed % pool.length];
+    this.current = raw.replace(/\{I\}/g,'I').replace(/\{me\}/g,'me').replace(/\{my\}/g,'my').replace(/\{My\}/g,'My').replace(/\{myself\}/g,'myself');
+    $('affirm-text').textContent = '“' + this.current + '”';
+  },
+  next(){ const p = Store.p; p.settings.affirmSeed = (p.settings.affirmSeed||0) + 1; Store.save(); this.render(); },
+  speak(){ TTS.say(this.current); }
+};
+
+/* ---------------- gratitude ---------------- */
+const GRAT_PROMPTS = [
+  'What tiny thing today already looks like the life you are building?',
+  'Who believed in you before you believed in yourself?',
+  'What does your body quietly do for you that you rarely thank it for?',
+  'What almost didn\'t happen — but did?',
+  'Which ordinary comfort would your past self envy?',
+  'What did you learn the hard way that now protects you?',
+  'Name a place that has held you well. What made it safe?',
+  'What is something you once wished for… that you now have?',
+  'Who made you laugh recently — and what does that friendship give you?',
+  'What skill of yours felt impossible before you learned it?',
+  'What in today was beautiful for exactly no reason?',
+  'GOAL:What small sign, however faint, hints that "{goal}" is possible?',
+  'GOAL:If "{goal}" arrived tomorrow, what from today would you want to remember?',
+  'GOAL:Who in your life would celebrate "{goal}" with you? What do they mean to you?',
+  'What version of you are you most grateful you outgrew?',
+  'What free thing brings you the most joy?',
+  'What did someone do for you this week, however small?',
+  'Which mistake turned out to be a door?'
+];
+const Grat = {
+  prompt(){
+    const p = Store.p, g = p.goals.find(x=>x.active) || p.goals[0];
+    const seed = hashStr('g' + todayStr() + p.id);
+    let raw = GRAT_PROMPTS[seed % GRAT_PROMPTS.length];
+    if (raw.startsWith('GOAL:')){
+      raw = g ? raw.slice(5).replace('{goal}', g.title) : GRAT_PROMPTS[0];
+    }
+    return raw;
+  },
+  render(){
+    const p = Store.p, done = p.gratitude.some(e => e.date === todayStr());
+    $('grat-prompt').textContent = this.prompt();
+    $('grat-input-wrap').classList.toggle('hidden', done);
+    $('grat-done').classList.toggle('hidden', !done);
+    if (!done) $('grat-input').value = '';
+  },
+  save(){
+    const v = $('grat-input').value.trim();
+    if (!v) return toast('Write a line or two first ✦');
+    Store.p.gratitude.push({ date: todayStr(), prompt: this.prompt(), response: v });
+    Store.save(); Streak.touch(); this.render();
+  }
+};
+
+/* ---------------- goals ---------------- */
+const CATS = { abundance:['💰','Abundance'], relationships:['❤️','Love & connection'], health:['🌿','Health'], inner:['🕊','Inner peace'], specific:['🎯','Something specific'] };
+const Goals = {
+  openCreate(){
+    Modal.open(`
+      <span class="tag lav">New intention</span>
+      <h2 class="serif mb">What are you calling in?</h2>
+      <label class="f">Title</label><input type="text" id="ng-title" placeholder="e.g. A home by the sea">
+      <label class="f">Category</label>
+      <select id="ng-cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select>
+      <label class="f">Describe it</label><textarea id="ng-desc" placeholder="What does life look and feel like when this is real?"></textarea>
+      <button class="btn primary mt" onclick="Goals.create()">Save intention ✦</button>`);
+  },
+  create(){
+    const t = $('ng-title').value.trim();
+    if (!t) return toast('Give it a title ✦');
+    Store.p.goals.push({ id: uid(), title: t, category: $('ng-cat').value, description: $('ng-desc').value.trim(), active: true, createdAt: todayStr() });
+    Store.save(); Modal.close(); More.render(); Streak.touch(false); toast('Intention set ✦');
+  },
+  toggle(id){
+    const g = Store.p.goals.find(x=>x.id===id); g.active = !g.active; Store.save(); More.render();
+  },
+  remove(id){
+    if (!confirm('Delete this intention? Its stories stay in your library.')) return;
+    Store.p.goals = Store.p.goals.filter(x=>x.id!==id); Store.save(); More.render();
+  }
+};
+
+/* ---------------- 21-day journey ---------------- */
+const Journey = {
+  dayNumber(){
+    const p = Store.p;
+    if (!p?.journey.startedAt) return 0;
+    return daysBetween(p.journey.startedAt, todayStr()) + 1;
+  },
+  render(){
+    const p = Store.p, j = p.journey;
+    const day = this.dayNumber();
+    const doneCount = Object.keys(j.days).length;
+    $('j-daytag').textContent = day ? `Day ${Math.min(day,21)} of 21` : 'Not started';
+    const P = TECHNIQUES[p.quiz.primary], S = TECHNIQUES[p.quiz.secondary];
+    if (day > 21){
+      $('j-intro').innerHTML = `<h3>🌟 Cycle complete</h3>
+        <p class="sub">You practiced <b>${doneCount}</b> of 21 days${j.cycles?` (cycle ${j.cycles+1})`:''}. How did <b>${P.name}</b> feel? Keep it, or lead with <b>${S.name}</b> next round.</p>
+        <div class="row mt">
+          <button class="btn ghost small" onclick="Journey.restart(false)">↻ Same practice</button>
+          <button class="btn ghost small" onclick="Journey.restart(true)">⇄ Swap to ${S.icon} ${S.name}</button>
+        </div>`;
+    } else {
+      $('j-intro').innerHTML = `<h3>${P.icon} ${P.name} — every ${p.quiz.time}</h3>
+        <p class="sub">One honest practice a day. Less time? Do ${S.icon} ${S.name} instead — it still counts.</p>`;
+    }
+    // grid
+    let cells = '';
+    for (let i=1; i<=21; i++){
+      const dstr = this.dateOf(i);
+      const done = !!j.days[dstr];
+      const cls = done ? 'done' : (i === day ? 'today' : i > day ? 'future' : '');
+      cells += `<div class="jday ${cls}">${done ? '✦' : i}</div>`;
+    }
+    $('j-grid').innerHTML = cells;
+    const markedToday = !!j.days[todayStr()];
+    $('j-mark').classList.toggle('hidden', markedToday || day > 21 || day < 1);
+    $('j-marked').classList.toggle('hidden', !markedToday);
+    $('j-technique').innerHTML = `
+      <h3>How to practice today</h3>
+      <ul class="technique-steps">${P.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
+    Evidence.renderList();
+  },
+  dateOf(dayN){
+    const start = new Date(Store.p.journey.startedAt + 'T12:00');
+    start.setDate(start.getDate() + dayN - 1);
+    return start.getFullYear() + '-' + String(start.getMonth()+1).padStart(2,'0') + '-' + String(start.getDate()).padStart(2,'0');
+  },
+  markToday(){
+    const p = Store.p;
+    if (!p.journey.startedAt) p.journey.startedAt = todayStr();
+    p.journey.days[todayStr()] = { technique: p.quiz.primary };
+    Store.save(); Streak.touch(); this.render();
+  },
+  restart(swap){
+    const p = Store.p;
+    if (swap){ const t = p.quiz.primary; p.quiz.primary = p.quiz.secondary; p.quiz.secondary = t; }
+    p.journey = { startedAt: todayStr(), days: {}, cycles: (p.journey.cycles||0) + 1 };
+    Store.save(); this.render(); toast('New 21-day cycle begun ✦');
+  }
+};
+
+/* ---------------- evidence journal ---------------- */
+const Evidence = {
+  open(){
+    Modal.open(`
+      <span class="tag lav">Evidence journal</span>
+      <h2 class="serif mb">Log a sign</h2>
+      <p class="sub mb">Synchronicities, compliments, small wins — proof it's already moving.</p>
+      <textarea id="ev-text" placeholder="What happened?"></textarea>
+      <button class="btn primary mt" onclick="Evidence.save()">Save evidence ✦</button>`);
+  },
+  save(){
+    const v = $('ev-text').value.trim();
+    if (!v) return toast('Describe what happened ✦');
+    Store.p.evidence.unshift({ id: uid(), date: todayStr(), text: v });
+    Store.save(); Modal.close(); Streak.touch();
+    if (Nav.current === 'journey') this.renderList();
+    toast('Logged 🔎');
+  },
+  renderList(){
+    const ev = Store.p.evidence;
+    $('evidence-list').innerHTML = ev.length
+      ? ev.slice(0, 30).map(e => `<div class="listitem"><span class="em">✨</span><div class="li-main"><div class="li-s">${fmtDate(e.date)}</div><div style="font-size:.9rem;line-height:1.45">${esc(e.text)}</div></div></div>`).join('')
+      : `<div class="empty"><span class="em">🔎</span>Nothing logged yet. Watch for small signs.</div>`;
+  }
+};
+
+/* ---------------- letters to future self ---------------- */
+const Letters = {
+  open(){
+    const def = new Date(); def.setDate(def.getDate() + 30);
+    const defStr = def.toISOString().slice(0,10);
+    Modal.open(`
+      <span class="tag lav">Future self</span>
+      <h2 class="serif mb">Write a letter</h2>
+      <p class="sub mb">It stays sealed until the date you choose. Write to the version of you who is already there.</p>
+      <textarea id="lt-body" style="min-height:140px" placeholder="Dear future me…"></textarea>
+      <label class="f">Open on</label>
+      <input type="date" id="lt-date" value="${defStr}" min="${todayStr()}">
+      <button class="btn primary mt" onclick="Letters.save()">Seal it 💌</button>`);
+  },
+  save(){
+    const body = $('lt-body').value.trim(), openAt = $('lt-date').value;
+    if (!body) return toast('Write something first ✦');
+    if (!openAt || openAt < todayStr()) return toast('Pick a future date');
+    Store.p.letters.push({ id: uid(), writtenAt: todayStr(), openAt, body, opened: false });
+    Store.save(); Modal.close(); Streak.touch(); More.render(); toast('Sealed until ' + fmtDate(openAt) + ' 💌');
+  },
+  read(id){
+    const l = Store.p.letters.find(x=>x.id===id);
+    if (l.openAt > todayStr()) return toast('Still sealed until ' + fmtDate(l.openAt));
+    l.opened = true; Store.save();
+    Modal.open(`
+      <span class="tag">From ${fmtDate(l.writtenAt)}</span>
+      <h2 class="serif mb">A letter to you</h2>
+      <div class="storybody" style="font-size:1.05rem">${esc(l.body)}</div>
+      <button class="btn ghost mt" onclick="Modal.close();More.render()">Close</button>`);
+  },
+  remove(id){
+    if (!confirm('Delete this letter?')) return;
+    Store.p.letters = Store.p.letters.filter(x=>x.id!==id); Store.save(); More.render();
+  }
+};
+
+/* ---------------- text-to-speech ---------------- */
+const TTS = {
+  voices: [], playing: false,
+  init(){
+    const load = () => {
+      this.voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
+      if (!this.voices.length) this.voices = speechSynthesis.getVoices();
+      this.renderVoices();
+    };
+    load();
+    speechSynthesis.onvoiceschanged = load;
+  },
+  renderVoices(){
+    const sel = $('voice-select'); if (!sel) return;
+    const cur = Store.p?.settings.voiceURI;
+    sel.innerHTML = '<option value="">System default</option>' +
+      this.voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI===cur?'selected':''}>${esc(v.name)}</option>`).join('');
+  },
+  setVoice(uri){ Store.p.settings.voiceURI = uri || null; Store.save(); },
+  setRate(r){ Store.p.settings.rate = +r; Store.save(); },
+  utter(text){
+    const u = new SpeechSynthesisUtterance(text);
+    const p = Store.p;
+    if (p?.settings.voiceURI){
+      const v = speechSynthesis.getVoices().find(x => x.voiceURI === p.settings.voiceURI);
+      if (v) u.voice = v;
+    }
+    u.rate = p?.settings.rate || 0.95;
+    u.pitch = 1;
+    return u;
+  },
+  say(text){
+    speechSynthesis.cancel();
+    speechSynthesis.speak(this.utter(text));
+  },
+  toggleStory(){
+    if (this.playing){ this.stop(); return; }
+    const s = Story.currentStory(); if (!s) return;
+    speechSynthesis.cancel();
+    // chunk by sentence groups — iOS cuts off long utterances
+    const chunks = (s.title + '. ' + s.body).match(/[^.!?\n]+[.!?\n]*/g) || [s.body];
+    let i = 0;
+    this.playing = true;
+    $('rd-listen').textContent = '⏸ Stop';
+    const next = () => {
+      if (!this.playing || i >= chunks.length){ this.stop(); return; }
+      const u = this.utter(chunks[i++].trim());
+      u.onend = next;
+      u.onerror = () => this.stop();
+      speechSynthesis.speak(u);
+    };
+    next();
+  },
+  stop(){
+    this.playing = false;
+    try { speechSynthesis.cancel(); } catch(e){}
+    const b = $('rd-listen'); if (b) b.textContent = '▶︎ Listen';
+  }
+};
+
+/* ---------------- soundscapes (WebAudio, generated) ---------------- */
+const Sound = {
+  ctx: null, nodes: [], gain: null, mode: 'off',
+  ensure(){
+    if (!this.ctx){
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.gain = this.ctx.createGain();
+      this.gain.gain.value = +($('sound-vol')?.value || 0.5) * 0.4;
+      this.gain.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  noiseBuffer(){
+    const len = this.ctx.sampleRate * 2, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i=0;i<len;i++){ const w = Math.random()*2-1; last = (last + .02*w)/1.02; d[i] = last*3.5; } // pinkish
+    return buf;
+  },
+  stopAll(){
+    this.nodes.forEach(n => { try{ n.stop ? n.stop() : n.disconnect(); }catch(e){} });
+    this.nodes = [];
+  },
+  set(mode){
+    this.mode = mode;
+    document.querySelectorAll('#sound-chips .chip').forEach(c => c.classList.toggle('sel', c.dataset.s === mode));
+    if (mode === 'off'){ this.stopAll(); return; }
+    this.ensure(); this.stopAll();
+    const ctx = this.ctx;
+    if (mode === 'rain'){
+      const src = ctx.createBufferSource(); src.buffer = this.noiseBuffer(); src.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value = 500;
+      const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 7000;
+      src.connect(hp); hp.connect(lp); lp.connect(this.gain); src.start();
+      this.nodes.push(src, hp, lp);
+    } else if (mode === 'ocean'){
+      const src = ctx.createBufferSource(); src.buffer = this.noiseBuffer(); src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 700;
+      const g = ctx.createGain();
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.09;
+      const lfoG = ctx.createGain(); lfoG.gain.value = 0.42;
+      g.gain.value = 0.55;
+      lfo.connect(lfoG); lfoG.connect(g.gain);
+      src.connect(lp); lp.connect(g); g.connect(this.gain);
+      src.start(); lfo.start();
+      this.nodes.push(src, lp, g, lfo, lfoG);
+    } else if (mode === 'night'){
+      [55, 55.35, 110.2].forEach((f, i) => {
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+        const g = ctx.createGain(); g.gain.value = i === 2 ? 0.06 : 0.16;
+        o.connect(g); g.connect(this.gain); o.start();
+        this.nodes.push(o, g);
+      });
+      const src = ctx.createBufferSource(); src.buffer = this.noiseBuffer(); src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 250;
+      const g = ctx.createGain(); g.gain.value = .25;
+      src.connect(lp); lp.connect(g); g.connect(this.gain); src.start();
+      this.nodes.push(src, lp, g);
+    }
+  },
+  vol(v){ if (this.gain) this.gain.gain.value = v * 0.4; }
+};
+
+/* ---------------- settings / backup / more ---------------- */
+const Settings = {
+  setMode(m){ Store.p.settings.mode = m; Store.save(); },
+  saveKey(){
+    const k = $('apikey-input').value.trim();
+    if (k && !k.startsWith('sk-ant')) return toast('That doesn\'t look like an Anthropic key');
+    k ? localStorage.setItem(KEY_KEY, k) : localStorage.removeItem(KEY_KEY);
+    toast(k ? 'Key saved on this device ✦' : 'Key removed');
+  },
+  apiKey(){ return localStorage.getItem(KEY_KEY) || ''; }
+};
+
+const Backup = {
+  exportData(){
+    const blob = new Blob([JSON.stringify(Store.db, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `everafter-backup-${todayStr()}.json`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    toast('Backup exported ⬇︎ (API key not included)');
+  },
+  importData(input){
+    const f = input.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (!d.profiles || !Array.isArray(d.profiles)) throw new Error('bad');
+        if (!confirm(`Replace current data with this backup (${d.profiles.length} profile${d.profiles.length===1?'':'s'})?`)) return;
+        Store.db = d; Store.save();
+        location.reload();
+      } catch(e){ toast('That file isn\'t an EverAfter backup'); }
+    };
+    r.readAsText(f);
+    input.value = '';
+  }
+};
+
+const More = {
+  render(){
+    const p = Store.p, db = Store.db;
+    // letters
+    const ls = p.letters.slice().sort((a,b)=>a.openAt.localeCompare(b.openAt));
+    $('letters-list').innerHTML = ls.length ? ls.map(l => {
+      const sealed = l.openAt > todayStr();
+      return `<div class="listitem">
+        <span class="em">${sealed ? '🔒' : '💌'}</span>
+        <button class="li-main" onclick="Letters.read('${l.id}')" style="text-align:left">
+          <div class="li-t">${sealed ? 'Sealed letter' : (l.opened ? 'Opened letter' : 'Ready to open ✦')}</div>
+          <div class="li-s">${sealed ? 'opens' : 'opened'} ${fmtDate(l.openAt)} · written ${fmtDate(l.writtenAt)}</div>
+        </button>
+        <button class="iconbtn" onclick="Letters.remove('${l.id}')">🗑</button></div>`;
+    }).join('') : `<div class="empty"><span class="em">💌</span>No letters yet.</div>`;
+    // goals
+    $('goals-list').innerHTML = p.goals.length ? p.goals.map(g => `
+      <div class="listitem">
+        <span class="em">${CATS[g.category]?.[0] || '🎯'}</span>
+        <div class="li-main"><div class="li-t" style="${g.active?'':'opacity:.5;text-decoration:line-through'}">${esc(g.title)}</div>
+        <div class="li-s">${CATS[g.category]?.[1] || ''}</div></div>
+        <button class="iconbtn" title="toggle" onclick="Goals.toggle('${g.id}')">${g.active ? '✓' : '○'}</button>
+        <button class="iconbtn" onclick="Goals.remove('${g.id}')">🗑</button>
+      </div>`).join('') : `<div class="empty">No intentions yet.</div>`;
+    // gratitude history
+    const gr = p.gratitude.slice().reverse().slice(0, 20);
+    $('grat-history').innerHTML = gr.length ? gr.map(e => `
+      <div class="listitem"><span class="em">🙏</span><div class="li-main">
+        <div class="li-s">${fmtDate(e.date)} · ${esc(e.prompt)}</div>
+        <div style="font-size:.9rem;line-height:1.45;margin-top:2px">${esc(e.response)}</div>
+      </div></div>`).join('') : `<div class="empty">Your gratitude entries will collect here.</div>`;
+    // profiles
+    $('profile-count').textContent = `(${db.profiles.length}/5)`;
+    $('profiles-list').innerHTML = db.profiles.map(pr => `
+      <div class="listitem">
+        <span class="em">${pr.id===db.currentProfileId ? '⭐' : '👤'}</span>
+        <button class="li-main" style="text-align:left" onclick="Profiles.switchTo('${pr.id}')">
+          <div class="li-t">${esc(pr.name)}</div><div class="li-s">${pr.id===db.currentProfileId ? 'current' : 'tap to switch'}</div>
+        </button>
+        ${db.profiles.length > 1 ? `<button class="iconbtn" onclick="Profiles.remove('${pr.id}')">🗑</button>` : ''}
+      </div>`).join('');
+    // settings
+    $('mode-select').value = p.settings.mode || 'auto';
+    $('apikey-input').value = Settings.apiKey();
+    const rate = $('tts-rate'); if (rate) rate.value = p.settings.rate || 0.95;
+    TTS.renderVoices();
+    document.querySelectorAll('#sound-chips .chip').forEach(c => c.classList.toggle('sel', c.dataset.s === Sound.mode));
+  }
+};
+</script>
+<script>
+/* ============================================================
+   STORY ENGINE
+   Built-in writer (free, offline) + optional Claude Haiku.
+   ============================================================ */
+
+const W = {
+  openings: {
+    visual: [
+      "The morning light falls in long amber stripes across the floor, and I take it in slowly — the room, the colors, the quiet order of a life that fits me.",
+      "I stand at the window and watch the sky shift from grey-blue to gold, and everything I can see belongs to this new chapter.",
+      "The scene around me is so vivid it almost hums: warm light, familiar shapes, small beautiful details I chose on purpose.",
+      "I open my eyes to a soft brightness, and the first thing I notice is how right everything looks — like a photograph I once pinned to a dream board, now simply my address."
+    ],
+    auditory: [
+      "The day begins with sound: a kettle ticking toward its boil, birds threading songs through the open window, my own calm breath underneath it all.",
+      "Somewhere a song is playing — the one I always said I'd play when this finally happened — and here it is, and here I am.",
+      "I hear it before I see any of it: easy laughter down the hall, the unhurried rhythm of a morning with nothing to brace against.",
+      "There is a new quiet in my life, and inside it I can finally hear myself think — steady, clear, certain."
+    ],
+    kinesthetic: [
+      "The first thing I feel is the warmth of it — sun on my shoulders, solid ground under my feet, a body that is loose where it used to be clenched.",
+      "I stretch, and the stretch goes all the way through, because nothing in me is braced anymore. This is what arriving feels like.",
+      "There's a steadiness in my chest this morning, a settled weight like a hand resting over my heart saying: you're here now.",
+      "My breath moves low and slow. My shoulders sit where shoulders are meant to sit. Ease is no longer a visitor; it lives here."
+    ],
+    balanced: [
+      "The morning arrives gently — light through the curtains, the smell of something warm, my own unhurried heartbeat — and I know exactly where I am.",
+      "Everything about this moment agrees with itself: the light, the sounds, the feeling under my ribs. I am inside the life I used to imagine.",
+      "I move through the early quiet of my home and every sense reports the same news: it happened. It's real. It's mine.",
+      "Some mornings announce themselves. This one just hums — light, sound, warmth all saying the same soft word: home."
+    ]
+  },
+  realize: [
+    "This is the life where {goal} is not a wish anymore — it is simply how my days go.",
+    "{goal} stopped being a someday. It is the ordinary miracle I wake up inside of.",
+    "I remember when {goal} lived only in my notebook. Now it lives everywhere I look.",
+    "It settles over me again, the plain fact of it: {goal} — done, real, mine."
+  ],
+  scenes: {
+    abundance: [
+      "On the table sits the proof in small things: the work I love, chosen freely; the numbers that hold steady and grow; the calm of knowing there is enough — and then some.",
+      "I open my accounts the way other people open windows: easily, without flinching. Money arrives, circulates, returns. I am paid well for work that feels like mine.",
+      "There's a generosity in my days now — I tip without math, I give without fear, I invest in the people and ideas I believe in. Abundance turned out to be a rhythm, and I keep it."
+    ],
+    relationships: [
+      "Across the table, a face I love catches me staring and smiles back. We have the kind of ease that doesn't need performing — inside jokes, warm silences, a hand finding mine without looking.",
+      "My phone hums with people who feel like home. Plans get made. Someone saves me a seat. I am woven into lives that want me in them.",
+      "Love here is unremarkable in the best way — morning coffee handed over just how I like it, a laugh from the other room, the words 'I'm glad you exist' said out loud, often."
+    ],
+    health: [
+      "My body and I are on the same team now. I move because it feels good, eat like someone worth feeding, sleep deep and wake clear.",
+      "I take the stairs two at a time just because I can. Energy isn't something I ration anymore; it renews like daylight.",
+      "In the mirror there's a person visibly cared for — bright-eyed, strong, at ease in their own skin. I built this kindly, one honest day at a time."
+    ],
+    inner: [
+      "The old noise is gone. In its place, a roomy quiet where my own voice is the kindest one in the house.",
+      "I catch my reflection and feel — of all things — friendliness. I move through the day unhurried, unprovable, enough.",
+      "Things that used to knock me over now just pass through, like weather. I watch, I breathe, I stay. Peace turned out to be a skill, and I have it."
+    ],
+    specific: [
+      "And there it is — the exact thing I asked for, present tense, within reach of my hand. I take a moment just to look at it, the way you look at something you carried a long way.",
+      "The details are just as I wrote them, down to the small ones nobody else would notice. That's how I know this was built, not stumbled into.",
+      "People ask how it happened and I smile, because the honest answer is: I decided it would, and then I kept showing up until the world agreed."
+    ]
+  },
+  beats: [
+    "A slow smile arrives before I even notice I'm smiling.",
+    "My eyes sting for a second — the good kind — and I let them.",
+    "I catch myself holding my breath, and let it go with a laugh.",
+    "Something in my chest unclenches, quietly, for good.",
+    "I press my hand flat to my heart and just say it: thank you.",
+    "A single happy tear makes it halfway down before I laugh at myself."
+  ],
+  tone: {
+    calm: [
+      "There's no rush in any of this. The day unfolds like something exhaling.",
+      "I move slowly on purpose, tasting the ordinary minutes.",
+      "Peace isn't the absence of things happening — it's this: everything happening, softly."
+    ],
+    energizing: [
+      "I feel lit from the inside, like the day is a green light in every direction.",
+      "There's a current under my feet — ideas arriving, plans clicking, momentum that compounds.",
+      "I want to run at this life, and the best part is: it runs back."
+    ],
+    cinematic: [
+      "If a camera panned this room it would find nothing dramatic — just a life so fully inhabited it glows.",
+      "The light does that late-golden thing, and for a second the whole scene looks scored, like music is playing just under reality.",
+      "This is the montage I used to imagine — except it isn't a montage. It's Tuesday."
+    ],
+    intimate: [
+      "Nobody else needs to understand what this means. I know what it cost, and I know what it's worth.",
+      "I whisper it to myself like a secret between old friends: we did it.",
+      "This joy is quiet and private and completely mine."
+    ],
+    spiritual: [
+      "I feel held — by timing, by grace, by whatever kind intelligence keeps arranging these small perfect things.",
+      "Gratitude rises on its own, the way heat rises: I asked, I trusted, I was met.",
+      "The universe kept its side of the bargain the moment I truly kept mine."
+    ]
+  },
+  weave: {
+    visual: ["The light keeps finding new gold in ordinary corners.", "Every color in the room looks recently washed."],
+    auditory: ["Somewhere, softly, there is music — or maybe the day itself is humming.", "The sounds of this life are low and kind: pages, footsteps, a kettle, a laugh."],
+    kinesthetic: ["Warmth pools in my hands like proof.", "The ground feels friendly under my feet, as if it always knew I'd stand here."]
+  },
+  closings: [
+    "I let the moment settle over me like a blanket pulled to the chin. Nothing to chase. Nowhere to get to. I am already here.",
+    "The day rolls on and I roll with it, unhurried. It is done, and I am home in it.",
+    "I take one more slow breath and file this feeling where I can always find it. Settled. Certain. Mine.",
+    "And when I finally look up from all this quiet good fortune, I simply nod — the way you nod at something that was always going to happen.",
+    "The evening comes the way evenings do here: gently. I did not just get what I wanted. I became someone at peace with having it."
+  ],
+  titles: {
+    abundance: ["The Season of Plenty","Golden Ledger Days","Where Enough Lives","The Overflow","Rich Ordinary Mornings"],
+    relationships: ["The Seat Saved for Me","Home in Another Heartbeat","Loved Out Loud","The Warm Half of the Bed","Woven In"],
+    health: ["The Body Says Yes","Lit from Within","Strong Quiet Mornings","The Long Exhale","Made of Daylight"],
+    inner: ["The Kindest Voice","Roomy Quiet","Weatherproof","The Unclenching","Still Water, Deep Root"],
+    specific: ["The Day It Arrived","Exactly As Written","Present Tense","The Thing Itself","Decided, Then Done"],
+    generic: ["Already Here","The New Ordinary","First Morning After","The Life That Fits","Simply True"]
+  }
+};
+
+// Insert the goal title into a template, lowercasing its leading determiner
+// ("My dream job" -> "my dream job") when it lands mid-sentence.
+function fillGoal(tpl, gRaw){
+  const up = gRaw.charAt(0).toUpperCase() + gRaw.slice(1);
+  const soft = /^(My|A|An|The|Our|Me|More|New|Better|To|That|Being|Getting|Having|Finding|Becoming|Living|Making|Owning|Earning|Winning|Buying|Feeling)\b/.test(gRaw)
+    ? gRaw.charAt(0).toLowerCase() + gRaw.slice(1) : gRaw;
+  return tpl.replace(/\{goal\}/g, (m, off) => {
+    const before = tpl.slice(0, off).trimEnd();
+    const atStart = !before || /[.!?\n]$/.test(before);
+    return atStart ? up : soft;
+  });
+}
+
+function toSecondPerson(text){
+  return text
+    .replace(/\bI am\b/g, 'you are').replace(/\bI was\b/g, 'you were')
+    .replace(/\bI'm\b/g, "you're").replace(/\bI've\b/g, "you've").replace(/\bI'll\b/g, "you'll").replace(/\bI'd\b/g, "you'd")
+    .replace(/\bAm I\b/g, 'are you')
+    .replace(/\bI\b/g, 'you')
+    .replace(/\bmy\b/g, 'your').replace(/\bMy\b/g, 'Your')
+    .replace(/\bmyself\b/g, 'yourself').replace(/\bmine\b/g, 'yours')
+    .replace(/\bme\b/g, 'you').replace(/\bMe\b/g, 'You')
+    // recapitalize sentence starts
+    .replace(/(^|[.!?]\s+|\n\s*)([a-z])/g, (m, a, b) => a + b.toUpperCase());
+}
+
+function localStory(opts){
+  const { goal, technique, tone, length, pov, sensory, seed } = opts;
+  const rng = mulberry32(seed);
+  const cat = goal.category && W.scenes[goal.category] ? goal.category : 'specific';
+  const gphrase = goal.title.replace(/\.$/, '');
+  const senKey = W.openings[sensory] ? sensory : 'balanced';
+  const toneKey = W.tone[tone] ? tone : 'calm';
+  const otherSenses = ['visual','auditory','kinesthetic'].filter(s => s !== senKey);
+
+  const S = {
+    open: pick(rng, W.openings[senKey]),
+    realize: fillGoal(pick(rng, W.realize), gphrase),
+    scene: pick(rng, W.scenes[cat]),
+    scene2: pick(rng, W.scenes[cat]),
+    beat: pick(rng, W.beats),
+    beat2: pick(rng, W.beats),
+    tone: pick(rng, W.tone[toneKey]),
+    tone2: pick(rng, W.tone[toneKey]),
+    weaveA: pick(rng, W.weave[otherSenses[0]] || W.weave.visual),
+    weaveB: pick(rng, W.weave[otherSenses[1]] || W.weave.auditory),
+    close: pick(rng, W.closings)
+  };
+  if (S.scene2 === S.scene) S.scene2 = pick(rng, W.scenes[cat]);
+  if (S.beat2 === S.beat) S.beat2 = pick(rng, W.beats);
+
+  let paras;
+  if (technique === '369'){
+    const intent = `${gphrase.charAt(0).toUpperCase() + gphrase.slice(1)} — already real, already mine.`;
+    paras = [
+      `${S.open} ${S.realize}\n${intent}`,
+      `${S.scene} ${S.beat}\n${intent}`,
+      `${S.tone} ${S.close}\n${intent}`
+    ];
+  } else if (technique === 'affirmation'){
+    const rngA = mulberry32(seed + 7);
+    const pool = [...(AFFIRM_TPL[cat] || []), ...AFFIRM_TPL.generic]
+      .map(a => a.replace(/\{I\}/g,'I').replace(/\{me\}/g,'me').replace(/\{my\}/g,'my').replace(/\{My\}/g,'My').replace(/\{myself\}/g,'myself'));
+    const affs = [pick(rngA,pool), pick(rngA,pool), pick(rngA,pool)];
+    paras = [
+      `${S.open} ${S.realize}`,
+      `${affs[0]} I feel the truth of it as I move through the morning. ${S.scene} ${affs[1]}`,
+      `${S.beat} ${S.tone} ${affs[2]}`,
+      `${S.close}`
+    ];
+  } else if (technique === 'whisper'){
+    paras = [
+      `Come closer — this is just between us. ${S.open}`,
+      `${S.realize} ${S.scene}`,
+      `${S.beat} I say it softly, almost a whisper: thank you, thank you, thank you.`,
+      `${S.tone} ${S.close}`
+    ];
+  } else if (technique === 'pillow'){
+    paras = [
+      `The lights are low and the day is folding itself away. ${S.open}`,
+      `As my breathing slows, the pictures come easily. ${S.realize} ${S.scene}`,
+      `${S.weaveA} ${S.beat}`,
+      `Sleep gathers at the edges, warm and heavy, and I let the scene carry me down. ${S.close}`
+    ];
+  } else if (technique === 'visualization'){
+    paras = [
+      `Breathe in… and let it go. ${S.open}`,
+      `${S.realize} Look around slowly. ${S.scene} ${S.weaveA}`,
+      `${S.beat} Stay with that feeling. Let it spread. ${S.tone}`,
+      `${S.weaveB} ${S.beat2}`,
+      `One more slow breath. ${S.close}`
+    ];
+  } else { // scripting (default)
+    const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
+    paras = [
+      `${day}, some perfect ordinary date in the near future. ${S.open}`,
+      `${S.realize} ${S.scene}`,
+      `${S.weaveA} ${S.beat} ${S.tone}`,
+      `${S.scene2} ${S.weaveB} ${S.tone2} ${S.beat2}`,
+      `Before I close this page: thank you. ${S.close}`
+    ];
+  }
+
+  // expand / trim toward the length target (±15%)
+  const targets = { short: 150, medium: 300, long: 500 };
+  const target = targets[length] || 300;
+  const wc = () => paras.join('\n\n').split(/\s+/).length;
+  if (technique !== '369' && wc() < target * 0.9){
+    const extras = [];
+    const inStory = paras.join('\n\n');
+    const addFresh = arr => arr.forEach(s2 => { if (!inStory.includes(s2)) extras.push(s2); });
+    addFresh(W.scenes[cat]);
+    addFresh(W.tone[toneKey]);
+    addFresh(W.beats);
+    addFresh(W.weave[senKey] || []);
+    otherSenses.forEach(o => addFresh(W.weave[o] || []));
+    addFresh(W.realize.map(r => fillGoal(r, gphrase)));
+    addFresh(W.closings);
+    const xrng = mulberry32(seed + 31);
+    for (let i = extras.length - 1; i > 0; i--){ const j = Math.floor(xrng() * (i + 1)); [extras[i], extras[j]] = [extras[j], extras[i]]; }
+    let gi = 0;
+    while (wc() < target * 0.9 && extras.length){
+      const idx = 1 + (gi++ % Math.max(1, paras.length - 2)); // grow the middle paragraphs
+      paras[idx] += ' ' + extras.pop();
+    }
+  }
+  let body = paras.join('\n\n');
+  let words = body.split(/\s+/).length;
+  while (words > target * 1.18 && paras.length > 3){
+    paras.splice(paras.length - 2, 1); // drop a middle paragraph
+    body = paras.join('\n\n');
+    words = body.split(/\s+/).length;
+  }
+  if (pov === 'second_person') body = toSecondPerson(body);
+
+  const trng = mulberry32(seed + 99);
+  const title = pick(trng, W.titles[cat] || W.titles.generic);
+  return { title, body };
+}
+
+/* ---------------- Claude (optional) ---------------- */
+const CLAUDE_SYSTEM = `You are a manifestation story writer. Your job is to create vivid, emotionally resonant narratives that help a reader mentally rehearse a desired future as if it were already real.
+RULES:
+1. Write ONLY in present tense. Never use 'will', 'would', 'going to', 'someday', or 'hope'.
+2. Match the requested POV. For first_person use 'I'; for second_person use 'you'.
+3. Open the story already inside the scene — no preamble, no 'imagine that...'.
+4. Use the requested sensory focus as the dominant sense but weave in at least two others.
+5. Include one specific, concrete emotional beat (a smile, a tear, a held breath).
+6. Hit the target length within +/- 15%.
+7. Match the requested tone.
+8. End on a grounded, settled feeling — not a cliffhanger.
+9. Never promise outcomes, never give medical/financial advice, never name real people.
+10. Adapt structure to the technique:
+   - scripting: diary-like, detailed daily moments
+   - visualization: slow, sensory, meditative pacing
+   - 369: three short paragraphs each ending with the core intention
+   - affirmation: weave 3 affirmations naturally into the prose
+   - whisper: intimate, as if telling a trusted person
+   - pillow: dreamy, soft, bedtime-appropriate
+Return ONLY the story text. No title, no headers, no preamble.`;
+
+async function claudeStory(opts){
+  const lengths = { short: 'short (150 words)', medium: 'medium (300 words)', long: 'long (500 words)' };
+  const userInput =
+`Goal: ${opts.goal.title}
+Technique: ${opts.technique}
+Tone: ${opts.tone}
+Length: ${lengths[opts.length] || 'medium (300 words)'}
+POV: ${opts.pov}
+Sensory focus: ${opts.sensory}
+Context: ${opts.goal.description || 'none'}`;
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': Settings.apiKey(),
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-haiku-4-5',
+      max_tokens: 1024,
+      system: CLAUDE_SYSTEM,
+      messages: [{ role: 'user', content: userInput }]
+    })
+  });
+  if (!res.ok){
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.error?.message || ('API error ' + res.status));
+  }
+  const data = await res.json();
+  const body = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  if (!body) throw new Error('Empty response');
+  const cat = opts.goal.category && W.titles[opts.goal.category] ? opts.goal.category : 'generic';
+  const title = pick(mulberry32(opts.seed + 99), W.titles[cat]);
+  return { title, body };
+}
+
+/* ---------------- Story UI ---------------- */
+const Story = {
+  currentId: null, lastOpts: null,
+  currentStory(){ return Store.p.stories.find(s => s.id === this.currentId); },
+
+  openCreate(){
+    const p = Store.p;
+    if (!p.goals.filter(g=>g.active).length && !p.goals.length) { Goals.openCreate(); return; }
+    const q = p.quiz;
+    const senDefault = ['visual','auditory','kinesthetic'].includes(q.style) ? q.style : 'balanced';
+    const goals = p.goals.filter(g => g.active).length ? p.goals.filter(g => g.active) : p.goals;
+    const hasKey = !!Settings.apiKey();
+    const mode = p.settings.mode || 'auto';
+    const useAI = mode === 'ai' || (mode === 'auto' && hasKey);
+    Modal.open(`
+      <span class="tag">New story</span>
+      <h2 class="serif mb">Design your scene</h2>
+      <label class="f">Intention</label>
+      <select id="ns-goal">${goals.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
+      <label class="f">Technique</label>
+      <select id="ns-tech">${Object.entries(TECHNIQUES).map(([k,t]) =>
+        `<option value="${k}" ${k===q.primary?'selected':''}>${t.icon} ${t.name}${k===q.primary?' · yours':''}</option>`).join('')}</select>
+      <label class="f">Tone</label>
+      <div class="chips" id="ns-tone">${['calm','energizing','cinematic','intimate','spiritual'].map((t,i) =>
+        `<button class="chip ${i===0?'sel':''}" data-v="${t}">${t}</button>`).join('')}</div>
+      <label class="f">Length</label>
+      <div class="chips" id="ns-len">${[['short','Short · 1 min'],['medium','Medium · 2 min'],['long','Long · 4 min']].map(([v,l],i) =>
+        `<button class="chip ${i===1?'sel':''}" data-v="${v}">${l}</button>`).join('')}</div>
+      <label class="f">Point of view</label>
+      <div class="chips" id="ns-pov">
+        <button class="chip sel" data-v="first_person">I — first person</button>
+        <button class="chip" data-v="second_person">You — guided</button>
+      </div>
+      <label class="f">Sensory focus</label>
+      <div class="chips" id="ns-sen">${['visual','auditory','kinesthetic','balanced'].map(s =>
+        `<button class="chip ${s===senDefault?'sel':''}" data-v="${s}">${s}</button>`).join('')}</div>
+      <button class="btn primary mt" id="ns-go" onclick="Story.generate()">${useAI ? '🪄 Write with Claude' : '✦ Write my story'}</button>
+      <p class="sub center mt" style="font-size:.72rem">${useAI ? 'Claude Haiku · ~$0.001 per story · falls back to the built-in writer if offline' : 'Built-in writer · free · add an API key in More → Settings for AI stories'}</p>`);
+    ['ns-tone','ns-len','ns-pov','ns-sen'].forEach(id => {
+      $(id).addEventListener('click', e => {
+        const b = e.target.closest('.chip'); if (!b) return;
+        $(id).querySelectorAll('.chip').forEach(c => c.classList.remove('sel'));
+        b.classList.add('sel');
+      });
+    });
+  },
+
+  gatherOpts(){
+    const val = id => $(id).querySelector('.chip.sel')?.dataset.v;
+    const goal = Store.p.goals.find(g => g.id === $('ns-goal').value);
+    return {
+      goal, technique: $('ns-tech').value,
+      tone: val('ns-tone'), length: val('ns-len'), pov: val('ns-pov'), sensory: val('ns-sen'),
+      seed: hashStr(goal.id + Date.now() + Math.random())
+    };
+  },
+
+  async generate(opts){
+    opts = opts || this.gatherOpts();
+    this.lastOpts = opts;
+    const btn = $('ns-go');
+    if (btn){ btn.disabled = true; btn.textContent = '🌙 Writing…'; }
+    const p = Store.p;
+    const mode = p.settings.mode || 'auto';
+    const wantAI = (mode === 'ai' || (mode === 'auto' && Settings.apiKey())) && Settings.apiKey();
+    let result, source = 'local';
+    try {
+      if (wantAI){
+        try { result = await claudeStory(opts); source = 'ai'; }
+        catch(e){
+          console.warn('Claude failed, falling back:', e);
+          toast('AI unavailable (' + (e.message || 'error').slice(0, 60) + ') — used built-in writer');
+          result = localStory(opts);
+        }
+      } else {
+        await new Promise(r => setTimeout(r, 700)); // let the moment breathe
+        result = localStory(opts);
+      }
+    } finally {
+      if (btn){ btn.disabled = false; }
+    }
+    const story = { id: uid(), goalId: opts.goal.id, title: result.title, body: result.body,
+      technique: opts.technique, tone: opts.tone, length: opts.length, pov: opts.pov,
+      sensory: opts.sensory, source, createdAt: todayStr() };
+    p.stories.unshift(story);
+    Store.save();
+    Streak.touch(false);
+    Modal.close();
+    Nav.go('story');
+    this.openReader(story.id);
+    confetti();
+  },
+
+  renderList(){
+    const p = Store.p;
+    $('story-list').innerHTML = p.stories.length ? p.stories.map(s => {
+      const g = p.goals.find(x => x.id === s.goalId);
+      const t = TECHNIQUES[s.technique];
+      return `<button class="listitem" onclick="Story.openReader('${s.id}')">
+        <span class="em">${t?.icon || '📖'}</span>
+        <div class="li-main"><div class="li-t">${esc(s.title)}</div>
+        <div class="li-s">${esc(g?.title || '')} · ${fmtDate(s.createdAt)} ${s.source==='ai' ? '· 🪄 AI' : ''}</div></div>
+        <span class="chev">›</span></button>`;
+    }).join('') : `<div class="empty"><span class="em">📖</span>No stories yet.<br>Write your first one — it takes a minute.</div>`;
+  },
+
+  openReader(id){
+    this.currentId = id;
+    const s = this.currentStory(); if (!s) return;
+    const g = Store.p.goals.find(x => x.id === s.goalId);
+    const t = TECHNIQUES[s.technique];
+    $('rd-title').textContent = s.title;
+    $('rd-meta').textContent = [g?.title, t?.name, s.tone, fmtDate(s.createdAt), s.source === 'ai' ? 'written by Claude' : 'built-in writer'].filter(Boolean).join(' · ');
+    $('rd-body').textContent = s.body;
+    $('tts-rate').value = Store.p.settings.rate || 0.95;
+    $('story-reader').classList.remove('hidden');
+    $('story-list-wrap').classList.add('hidden');
+    window.scrollTo(0, 0);
+  },
+  closeReader(){
+    TTS.stop();
+    this.currentId = null;
+    $('story-reader').classList.add('hidden');
+    $('story-list-wrap').classList.remove('hidden');
+    this.renderList();
+  },
+  remix(){
+    const s = this.currentStory(); if (!s) return;
+    const goal = Store.p.goals.find(x => x.id === s.goalId) || { id: s.goalId, title: $('rd-meta').textContent.split('·')[0].trim(), category: 'specific', description: '' };
+    TTS.stop();
+    toast('Remixing ✨');
+    this.generate({ goal, technique: s.technique, tone: s.tone, length: s.length, pov: s.pov, sensory: s.sensory,
+      seed: hashStr(s.id + Date.now()) });
+  },
+  del(){
+    if (!confirm('Delete this story?')) return;
+    TTS.stop();
+    Store.p.stories = Store.p.stories.filter(x => x.id !== this.currentId);
+    Store.save();
+    this.closeReader();
+  }
+};
+
+/* ---------------- init ---------------- */
+Store.load();
+TTS.init();
+if (Store.p){
+  Nav.go('home');
+} else {
+  Nav.go('onboard');
+  OB.show('ob-welcome');
+}
+// refresh daily cards when returning to the app on a new day
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Store.p && Nav.current === 'home') Home.render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# EverAfter ✦
+
+A private, single-file manifestation app — quiz-matched techniques, AI or built-in story generation, a 21-day journey, gratitude flashcards, affirmations, evidence journal, future-self letters, streaks, and soundscapes.
+
+**No server. No accounts. No database.** Everything lives in your browser's storage on your own device.
+
+## Host it (GitHub Pages, free)
+
+1. Create a new **public** repo on github.com (e.g. `everafter`).
+2. Upload `index.html` and `apple-touch-icon.png`.
+3. Repo → **Settings → Pages** → Source: *Deploy from a branch* → Branch: `main` / root → Save.
+4. After ~1 minute the app is live at `https://YOURNAME.github.io/everafter/`.
+
+## Install on iPhone
+
+1. Open your URL in **Safari**.
+2. Tap **Share → Add to Home Screen**.
+3. It opens full-screen with its own icon, like a native app.
+
+On a Mac, just bookmark the URL in any browser (or Safari → File → Add to Dock).
+
+## Optional: AI-written stories
+
+The free built-in writer works offline and varies every time. For fully personalized AI stories:
+
+1. Get a key at [console.anthropic.com](https://console.anthropic.com) ($5 of credit lasts years at ~$0.001/story with Claude Haiku).
+2. In the app: **More → Settings** → paste the key → Save.
+
+The key is stored only on that device and calls Anthropic directly — no middleman server. If the API is unreachable, the app falls back to the built-in writer automatically.
+
+## Important notes
+
+- **Backups:** data lives in the browser's storage. Use **More → Backup → Export** occasionally (saves a JSON file). Clearing Safari website data erases the app's data. The API key is never included in backups.
+- **iOS storage:** if you don't open the app for a long time (~7+ days as a Safari tab; less of an issue once added to the Home Screen), iOS may purge website data — another reason to export now and then.
+- **Multiple people:** simplest is one URL, each person on their own phone. The in-app profile switcher (up to 5) is for sharing a single device.
+- This is a wellness and visualization tool, not a substitute for mental health care.
