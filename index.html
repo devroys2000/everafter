@@ -224,7 +224,7 @@ audio{width:100%}
     <h2 class="serif">What are you calling in?</h2>
     <p class="sub mb">Be specific — stories work best with detail.</p>
     <label class="f">Title</label>
-    <input type="text" id="ob-goal-title" placeholder="e.g. My dream design job">
+    <input type="text" id="ob-goal-title" placeholder="e.g. My dream design job" oninput="this.style.borderColor=''">
     <label class="f">Describe it</label>
     <textarea id="ob-goal-desc" placeholder="What does life look and feel like when this is real?"></textarea>
     <button class="btn primary mt" onclick="OB.finish()">Enter EverAfter ✦</button>
@@ -431,7 +431,14 @@ function mulberry32(seed){ let a = seed>>>0; return function(){ a|=0; a=a+0x6D2B
 function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
 const pick = (rng, arr) => arr[Math.floor(rng()*arr.length)];
 
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), 2600); }
+function toast(msg, important){
+  const t = $('toast');
+  if (!important && t._important && t.classList.contains('show')) return; // don't clobber a warning
+  t._important = !!important;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>{ t.classList.remove('show'); t._important = false; }, important ? 5000 : 2600);
+}
 
 const Modal = {
   open(html){ $('modal-body').innerHTML = html; $('modal-wrap').classList.add('open'); },
@@ -443,12 +450,21 @@ const DB_KEY = 'everafter.v1';
 const KEY_KEY = 'everafter.apikey'; // kept out of exports on purpose
 
 const Store = {
-  db: null,
+  db: null, writable: true,
   load(){
     try { this.db = JSON.parse(localStorage.getItem(DB_KEY)) || null; } catch(e){ this.db = null; }
     if (!this.db) this.db = { version: 1, currentProfileId: null, profiles: [] };
+    // probe: private windows / blocked storage throw on write, not on read
+    try { localStorage.setItem('everafter.probe', '1'); localStorage.removeItem('everafter.probe'); this.writable = true; }
+    catch(e){ this.writable = false; }
   },
-  save(){ localStorage.setItem(DB_KEY, JSON.stringify(this.db)); },
+  save(){
+    try { localStorage.setItem(DB_KEY, JSON.stringify(this.db)); }
+    catch(e){
+      this.writable = false;
+      toast('⚠️ Saving is blocked — private window? The app works, but data won\'t survive closing it.', true);
+    }
+  },
   get p(){ return this.db.profiles.find(x => x.id === this.db.currentProfileId) || null; },
   newProfile(name){
     return { id: uid(), name, createdAt: todayStr(),
@@ -536,8 +552,14 @@ const OB = {
   start(){ this.show('ob-name'); setTimeout(()=>$('ob-name-input').focus(), 100); },
   cancel(){ if (Store.p) Nav.go('more'); },
   saveName(){
-    const n = $('ob-name-input').value.trim();
-    if (!n) return toast('Tell us your name ✦');
+    const nEl = $('ob-name-input');
+    const n = nEl.value.trim();
+    if (!n){
+      nEl.style.borderColor = 'var(--red)';
+      nEl.focus();
+      return toast('Tell us your name ✦');
+    }
+    nEl.style.borderColor = '';
     this.name = n; this.qi = 0; this.answers = [];
     this.show('ob-quiz'); this.renderQ();
   },
@@ -590,8 +612,16 @@ const OB = {
   },
   toGoal(){ this.show('ob-goal'); },
   finish(){
-    const title = $('ob-goal-title').value.trim();
-    if (!title) return toast('Give your intention a name ✦');
+    const tEl = $('ob-goal-title');
+    const title = tEl.value.trim();
+    if (!title){
+      // visible validation — a toast alone can hide behind the phone keyboard
+      tEl.style.borderColor = 'var(--red)';
+      tEl.placeholder = 'A title is needed first ✦';
+      tEl.scrollIntoView({ block: 'center' });
+      tEl.focus();
+      return toast('Give your intention a name ✦');
+    }
     const p = Store.newProfile(this.name);
     const tags = this.rec.tags;
     p.quiz = { tags, style: tags[0], primary: this.rec.p, secondary: this.rec.s,
@@ -1636,6 +1666,10 @@ if (Store.p){
 } else {
   Nav.go('onboard');
   OB.show('ob-welcome');
+}
+// warn up front when storage is blocked (private window, file preview, blocked cookies)
+if (!Store.writable){
+  setTimeout(() => toast('⚠️ This browser is blocking storage (private window?) — the app will run, but nothing will be saved.', true), 600);
 }
 // refresh the current view when the app wakes up on a new day
 // (daily affirmation/gratitude cards, journey "today" marker, streak state)
