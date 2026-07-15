@@ -31,6 +31,7 @@ The key is stored only on that device and calls Anthropic directly — no middle
 ## Important notes
 
 - **Backups:** data lives in the browser's storage. Use **More → Backup → Export** occasionally (saves a JSON file). Clearing Safari website data erases the app's data. The API key is never included in backups.
+- **Install first, then start:** on iOS, the Home-Screen app has *separate* storage from the Safari tab. If you already entered data in Safari before installing, use Export in Safari → Import in the installed app to carry it over.
 - **iOS storage:** if you don't open the app for a long time (~7+ days as a Safari tab; less of an issue once added to the Home Screen), iOS may purge website data — another reason to export now and then.
 - **Multiple people:** simplest is one URL, each person on their own phone. The in-app profile switcher (up to 5) is for sharing a single device.
 - This is a wellness and visualization tool, not a substitute for mental health care.

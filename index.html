@@ -187,6 +187,7 @@ audio{width:100%}
       <p class="sub">Personalized manifestation stories, daily rituals, and a technique matched to how your mind works — all private, all on your device.</p>
     </div>
     <button class="btn primary" onclick="OB.start()">Begin ✦</button>
+    <button class="btn ghost mt hidden" id="ob-cancel" onclick="OB.cancel()">← Back to my profile</button>
     <p class="sub center mt" style="font-size:.75rem">Your data never leaves this device.</p>
   </div>
 
@@ -194,7 +195,7 @@ audio{width:100%}
     <div class="progressdots" id="ob-dots-name"></div>
     <h2 class="serif">What should we call you?</h2>
     <p class="sub mb">Just a first name is perfect.</p>
-    <input type="text" id="ob-name-input" placeholder="Your name" autocomplete="given-name" maxlength="24">
+    <input type="text" id="ob-name-input" placeholder="Your name" autocomplete="given-name" maxlength="24" onkeydown="if(event.key==='Enter')OB.saveName()">
     <button class="btn primary mt" onclick="OB.saveName()">Continue</button>
   </div>
 
@@ -533,6 +534,7 @@ const OB = {
   qi: 0, answers: [], picked: [], name: '',
   show(id){ ['ob-welcome','ob-name','ob-quiz','ob-result','ob-goal'].forEach(x => $(x).classList.toggle('hidden', x !== id)); window.scrollTo(0,0); },
   start(){ this.show('ob-name'); setTimeout(()=>$('ob-name-input').focus(), 100); },
+  cancel(){ if (Store.p) Nav.go('more'); },
   saveName(){
     const n = $('ob-name-input').value.trim();
     if (!n) return toast('Tell us your name ✦');
@@ -540,7 +542,7 @@ const OB = {
     this.show('ob-quiz'); this.renderQ();
   },
   renderQ(){
-    const q = QUIZ[this.qi]; this.picked = [];
+    const q = QUIZ[this.qi]; this.picked = []; this.advancing = false;
     $('q-step').textContent = `Question ${this.qi+1} of 5`;
     $('q-title').textContent = q.q;
     $('q-sub').textContent = q.sub;
@@ -556,6 +558,8 @@ const OB = {
       idx >= 0 ? this.picked.splice(idx,1) : this.picked.push(i);
       document.querySelectorAll('#q-opts .opt').forEach(el => el.classList.toggle('sel', this.picked.includes(+el.dataset.i)));
     } else {
+      if (this.advancing) return; // ignore double-taps while auto-advancing
+      this.advancing = true;
       this.picked = [i];
       document.querySelectorAll('#q-opts .opt').forEach(el => el.classList.toggle('sel', +el.dataset.i === i));
       setTimeout(()=>this.nextQ(), 220);
@@ -610,9 +614,12 @@ const OB = {
 const Profiles = {
   add(){
     if (Store.db.profiles.length >= 5) return toast('Up to 5 profiles per device');
-    Store.db.currentProfileId = null; Store.save();
-    OB.qi = 0; OB.answers = [];
+    // keep the current profile active until the new one is actually created,
+    // so abandoning onboarding (or a reload mid-flow) loses nothing
+    OB.qi = 0; OB.answers = []; OB.picked = [];
+    $('ob-name-input').value = ''; $('ob-goal-title').value = ''; $('ob-goal-desc').value = '';
     Nav.go('onboard'); OB.show('ob-welcome');
+    $('ob-cancel').classList.remove('hidden');
   },
   switchTo(id){
     Store.db.currentProfileId = id; Store.save();
@@ -626,7 +633,8 @@ const Profiles = {
     Store.db.profiles = Store.db.profiles.filter(x => x.id !== id);
     if (Store.db.currentProfileId === id) Store.db.currentProfileId = Store.db.profiles[0]?.id || null;
     Store.save();
-    Store.db.currentProfileId ? More.render() : (Nav.go('onboard'), OB.show('ob-welcome'));
+    if (Store.db.currentProfileId){ More.render(); }
+    else { $('ob-cancel').classList.add('hidden'); Nav.go('onboard'); OB.show('ob-welcome'); }
   },
   resetAll(){
     if (!confirm('Erase ALL profiles and data on this device?')) return;
@@ -694,7 +702,7 @@ const Home = {
     const p = Store.p; if (!p) return;
     $('home-avatar').textContent = p.name[0].toUpperCase();
     $('streak-num').textContent = p.streak.current;
-    $('streak-sub').textContent = p.streak.current === 1 ? 'day streak' : 'day streak';
+    $('streak-sub').textContent = 'day streak';
     $('streak-best').textContent = p.streak.longest > 1 ? `best · ${p.streak.longest}` : '';
     Affirm.render();
     Grat.render();
@@ -1091,6 +1099,7 @@ const Backup = {
         const d = JSON.parse(r.result);
         if (!d.profiles || !Array.isArray(d.profiles)) throw new Error('bad');
         if (!confirm(`Replace current data with this backup (${d.profiles.length} profile${d.profiles.length===1?'':'s'})?`)) return;
+        if (!d.profiles.some(p => p.id === d.currentProfileId)) d.currentProfileId = d.profiles[0]?.id || null;
         Store.db = d; Store.save();
         location.reload();
       } catch(e){ toast('That file isn\'t an EverAfter backup'); }
@@ -1616,6 +1625,11 @@ const Story = {
 
 /* ---------------- init ---------------- */
 Store.load();
+// self-heal: profiles exist but the current pointer is missing or stale
+if (!Store.p && Store.db.profiles.length){
+  Store.db.currentProfileId = Store.db.profiles[0].id;
+  Store.save();
+}
 TTS.init();
 if (Store.p){
   Nav.go('home');
@@ -1623,9 +1637,15 @@ if (Store.p){
   Nav.go('onboard');
   OB.show('ob-welcome');
 }
-// refresh daily cards when returning to the app on a new day
+// refresh the current view when the app wakes up on a new day
+// (daily affirmation/gratitude cards, journey "today" marker, streak state)
+let _lastSeenDay = todayStr();
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && Store.p && Nav.current === 'home') Home.render();
+  if (document.hidden || !Store.p) return;
+  if (todayStr() !== _lastSeenDay){
+    _lastSeenDay = todayStr();
+    if (Nav.current !== 'onboard') Nav.go(Nav.current);
+  }
 });
 </script>
 </body>
