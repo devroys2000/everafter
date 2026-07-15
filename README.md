@@ -23,7 +23,7 @@ On a Mac, just bookmark the URL in any browser (or Safari → File → Add to Do
 
 The free built-in writer works offline and varies every time. For fully personalized AI stories:
 
-1. Get a key at [console.anthropic.com](https://console.anthropic.com) ($5 of credit lasts years at ~$0.001/story with Claude Haiku).
+1. Get a key at [platform.claude.com](https://platform.claude.com) (a story is roughly $0.001–$0.004 with Claude Haiku, depending on length; pricing can change).
 2. In the app: **More → Settings** → paste the key → Save.
 
 The key is stored only on that device and calls Anthropic directly — no middleman server. If the API is unreachable, the app falls back to the built-in writer automatically.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EverAfter</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -377,7 +377,7 @@ audio{width:100%}
     </select>
     <label class="f">Anthropic API key (optional)</label>
     <input type="password" id="apikey-input" placeholder="sk-ant-…" autocomplete="off">
-    <p class="sub mt" style="font-size:.75rem">Stored only on this device. Calls Anthropic directly — no middleman. ~$0.001 per story with Haiku. Get a key at console.anthropic.com.</p>
+    <p class="sub mt" style="font-size:.75rem">Stored only on this device. Calls Anthropic directly — no middleman. Roughly $0.001–$0.004 per story with Haiku, depending on length. Get a key at platform.claude.com.</p>
     <button class="btn ghost mt" onclick="Settings.saveKey()">Save key</button>
   </div>
 
@@ -424,7 +424,8 @@ audio{width:100%}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const localDateStr = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const todayStr = () => localDateStr(new Date());
 const daysBetween = (a, b) => Math.round((new Date(b+'T12:00') - new Date(a+'T12:00')) / 86400000);
 const fmtDate = s => new Date(s + (s.length===10 ? 'T12:00' : '')).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
 function mulberry32(seed){ let a = seed>>>0; return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -459,10 +460,15 @@ const Store = {
     catch(e){ this.writable = false; }
   },
   save(){
-    try { localStorage.setItem(DB_KEY, JSON.stringify(this.db)); }
+    try {
+      localStorage.setItem(DB_KEY, JSON.stringify(this.db));
+      this.writable = true;
+      return true;
+    }
     catch(e){
       this.writable = false;
       toast('⚠️ Saving is blocked — private window? The app works, but data won\'t survive closing it.', true);
+      return false;
     }
   },
   get p(){ return this.db.profiles.find(x => x.id === this.db.currentProfileId) || null; },
@@ -943,7 +949,9 @@ const Evidence = {
 const Letters = {
   open(){
     const def = new Date(); def.setDate(def.getDate() + 30);
-    const defStr = def.toISOString().slice(0,10);
+    // Keep the chosen day in local time. toISOString() can shift it by one day
+    // around midnight in time zones west/east of UTC.
+    const defStr = localDateStr(def);
     Modal.open(`
       <span class="tag lav">Future self</span>
       <h2 class="serif mb">Write a letter</h2>
@@ -1105,10 +1113,18 @@ const Settings = {
   saveKey(){
     const k = $('apikey-input').value.trim();
     if (k && !k.startsWith('sk-ant')) return toast('That doesn\'t look like an Anthropic key');
-    k ? localStorage.setItem(KEY_KEY, k) : localStorage.removeItem(KEY_KEY);
-    toast(k ? 'Key saved on this device ✦' : 'Key removed');
+    try {
+      k ? localStorage.setItem(KEY_KEY, k) : localStorage.removeItem(KEY_KEY);
+      toast(k ? 'Key saved on this device ✦' : 'Key removed');
+    } catch(e){
+      Store.writable = false;
+      toast('⚠️ This browser is blocking storage, so the API key cannot be saved.', true);
+    }
   },
-  apiKey(){ return localStorage.getItem(KEY_KEY) || ''; }
+  apiKey(){
+    try { return localStorage.getItem(KEY_KEY) || ''; }
+    catch(e){ return ''; }
+  }
 };
 
 const Backup = {
@@ -1201,38 +1217,38 @@ const W = {
       "The morning light falls in long amber stripes across the floor, and I take it in slowly — the room, the colors, the quiet order of a life that fits me.",
       "I stand at the window and watch the sky shift from grey-blue to gold, and everything I can see belongs to this new chapter.",
       "The scene around me is so vivid it almost hums: warm light, familiar shapes, small beautiful details I chose on purpose.",
-      "I open my eyes to a soft brightness, and the first thing I notice is how right everything looks — like a photograph I once pinned to a dream board, now simply my address."
+      "I open my eyes to a soft brightness, and the first thing I notice is how right everything looks — like a photograph pinned to a dream board, now simply my address."
     ],
     auditory: [
       "The day begins with sound: a kettle ticking toward its boil, birds threading songs through the open window, my own calm breath underneath it all.",
-      "Somewhere a song is playing — the one I always said I'd play when this finally happened — and here it is, and here I am.",
+      "Somewhere a song is playing — the one that belongs to this exact moment — and here it is, and here I am.",
       "I hear it before I see any of it: easy laughter down the hall, the unhurried rhythm of a morning with nothing to brace against.",
       "There is a new quiet in my life, and inside it I can finally hear myself think — steady, clear, certain."
     ],
     kinesthetic: [
-      "The first thing I feel is the warmth of it — sun on my shoulders, solid ground under my feet, a body that is loose where it used to be clenched.",
+      "The first thing I feel is the warmth of it — sun on my shoulders, solid ground under my feet, a body loose and completely at ease.",
       "I stretch, and the stretch goes all the way through, because nothing in me is braced anymore. This is what arriving feels like.",
       "There's a steadiness in my chest this morning, a settled weight like a hand resting over my heart saying: you're here now.",
       "My breath moves low and slow. My shoulders sit where shoulders are meant to sit. Ease is no longer a visitor; it lives here."
     ],
     balanced: [
       "The morning arrives gently — light through the curtains, the smell of something warm, my own unhurried heartbeat — and I know exactly where I am.",
-      "Everything about this moment agrees with itself: the light, the sounds, the feeling under my ribs. I am inside the life I used to imagine.",
-      "I move through the early quiet of my home and every sense reports the same news: it happened. It's real. It's mine.",
+      "Everything about this moment agrees with itself: the light, the sounds, the feeling under my ribs. I am inside the life I picture so clearly.",
+      "I move through the early quiet of my home and every sense reports the same news: this is real. This is mine.",
       "Some mornings announce themselves. This one just hums — light, sound, warmth all saying the same soft word: home."
     ]
   },
   realize: [
     "This is the life where {goal} is not a wish anymore — it is simply how my days go.",
-    "{goal} stopped being a someday. It is the ordinary miracle I wake up inside of.",
-    "I remember when {goal} lived only in my notebook. Now it lives everywhere I look.",
+    "{goal} is no longer a distant wish. It is the ordinary miracle I wake up inside of.",
+    "{goal} is no longer confined to a notebook. Now it lives everywhere I look.",
     "It settles over me again, the plain fact of it: {goal} — done, real, mine."
   ],
   scenes: {
     abundance: [
       "On the table sits the proof in small things: the work I love, chosen freely; the numbers that hold steady and grow; the calm of knowing there is enough — and then some.",
       "I open my accounts the way other people open windows: easily, without flinching. Money arrives, circulates, returns. I am paid well for work that feels like mine.",
-      "There's a generosity in my days now — I tip without math, I give without fear, I invest in the people and ideas I believe in. Abundance turned out to be a rhythm, and I keep it."
+      "There's a generosity in my days now — I tip without math, I give without fear, I invest in the people and ideas I believe in. Abundance is a rhythm, and I keep it."
     ],
     relationships: [
       "Across the table, a face I love catches me staring and smiles back. We have the kind of ease that doesn't need performing — inside jokes, warm silences, a hand finding mine without looking.",
@@ -1242,17 +1258,17 @@ const W = {
     health: [
       "My body and I are on the same team now. I move because it feels good, eat like someone worth feeding, sleep deep and wake clear.",
       "I take the stairs two at a time just because I can. Energy isn't something I ration anymore; it renews like daylight.",
-      "In the mirror there's a person visibly cared for — bright-eyed, strong, at ease in their own skin. I built this kindly, one honest day at a time."
+      "In the mirror there's a person visibly cared for — bright-eyed, strong, at ease in their own skin. I build this kindly, one honest day at a time."
     ],
     inner: [
       "The old noise is gone. In its place, a roomy quiet where my own voice is the kindest one in the house.",
       "I catch my reflection and feel — of all things — friendliness. I move through the day unhurried, unprovable, enough.",
-      "Things that used to knock me over now just pass through, like weather. I watch, I breathe, I stay. Peace turned out to be a skill, and I have it."
+      "Challenges pass through like weather without knocking me over. I watch, I breathe, I stay. Peace is a skill, and I have it."
     ],
     specific: [
-      "And there it is — the exact thing I asked for, present tense, within reach of my hand. I take a moment just to look at it, the way you look at something you carried a long way.",
-      "The details are just as I wrote them, down to the small ones nobody else would notice. That's how I know this was built, not stumbled into.",
-      "People ask how it happened and I smile, because the honest answer is: I decided it would, and then I kept showing up until the world agreed."
+      "And there it is — the exact thing I choose, present tense, within reach of my hand. I take a moment just to look at it, the way you look at something precious.",
+      "The details match my vision, down to the small ones nobody else notices. That's how I know this is intentional, not accidental.",
+      "People ask how it happens and I smile, because the honest answer is: I decide, and I keep showing up as the world agrees."
     ]
   },
   beats: [
@@ -1275,32 +1291,32 @@ const W = {
       "I want to run at this life, and the best part is: it runs back."
     ],
     cinematic: [
-      "If a camera panned this room it would find nothing dramatic — just a life so fully inhabited it glows.",
+      "A camera panning this room finds nothing dramatic — just a life so fully inhabited it glows.",
       "The light does that late-golden thing, and for a second the whole scene looks scored, like music is playing just under reality.",
-      "This is the montage I used to imagine — except it isn't a montage. It's Tuesday."
+      "This is the montage in my mind — except it isn't a montage. It's Tuesday."
     ],
     intimate: [
-      "Nobody else needs to understand what this means. I know what it cost, and I know what it's worth.",
-      "I whisper it to myself like a secret between old friends: we did it.",
+      "Nobody else needs to understand what this means. I know its value, and I feel it fully.",
+      "I whisper it to myself like a secret between old friends: this is it.",
       "This joy is quiet and private and completely mine."
     ],
     spiritual: [
       "I feel held — by timing, by grace, by whatever kind intelligence keeps arranging these small perfect things.",
-      "Gratitude rises on its own, the way heat rises: I asked, I trusted, I was met.",
-      "The universe kept its side of the bargain the moment I truly kept mine."
+      "Gratitude rises on its own, the way heat rises: I ask, I trust, I receive.",
+      "The universe meets my commitment with quiet, steady signs."
     ]
   },
   weave: {
     visual: ["The light keeps finding new gold in ordinary corners.", "Every color in the room looks recently washed."],
     auditory: ["Somewhere, softly, there is music — or maybe the day itself is humming.", "The sounds of this life are low and kind: pages, footsteps, a kettle, a laugh."],
-    kinesthetic: ["Warmth pools in my hands like proof.", "The ground feels friendly under my feet, as if it always knew I'd stand here."]
+    kinesthetic: ["Warmth pools in my hands like proof.", "The ground feels friendly under my feet, as if it knows I belong here."]
   },
   closings: [
     "I let the moment settle over me like a blanket pulled to the chin. Nothing to chase. Nowhere to get to. I am already here.",
     "The day rolls on and I roll with it, unhurried. It is done, and I am home in it.",
     "I take one more slow breath and file this feeling where I can always find it. Settled. Certain. Mine.",
-    "And when I finally look up from all this quiet good fortune, I simply nod — the way you nod at something that was always going to happen.",
-    "The evening comes the way evenings do here: gently. I did not just get what I wanted. I became someone at peace with having it."
+    "And when I look up from all this quiet good fortune, I simply nod — the way you nod at something that feels inevitable now.",
+    "The evening comes the way evenings do here: gently. I receive what I want, and I am at peace with having it."
   ],
   titles: {
     abundance: ["The Season of Plenty","Golden Ledger Days","Where Enough Lives","The Overflow","Rich Ordinary Mornings"],
@@ -1363,13 +1379,13 @@ function localStory(opts){
   if (S.scene2 === S.scene) S.scene2 = pick(rng, W.scenes[cat]);
   if (S.beat2 === S.beat) S.beat2 = pick(rng, W.beats);
 
-  let paras;
+  let paras, coreIntent = '';
   if (technique === '369'){
-    const intent = `${gphrase.charAt(0).toUpperCase() + gphrase.slice(1)} — already real, already mine.`;
+    coreIntent = `${gphrase.charAt(0).toUpperCase() + gphrase.slice(1)} — already real, already mine.`;
     paras = [
-      `${S.open} ${S.realize}\n${intent}`,
-      `${S.scene} ${S.beat}\n${intent}`,
-      `${S.tone} ${S.close}\n${intent}`
+      `${S.open} ${S.realize}\n${coreIntent}`,
+      `${S.scene} ${S.beat}\n${coreIntent}`,
+      `${S.tone} ${S.close}\n${coreIntent}`
     ];
   } else if (technique === 'affirmation'){
     const rngA = mulberry32(seed + 7);
@@ -1418,8 +1434,10 @@ function localStory(opts){
   // expand / trim toward the length target (±15%)
   const targets = { short: 150, medium: 300, long: 500 };
   const target = targets[length] || 300;
+  const minWords = Math.ceil(target * 0.85);
+  const maxWords = Math.floor(target * 1.15);
   const wc = () => paras.join('\n\n').split(/\s+/).length;
-  if (technique !== '369' && wc() < target * 0.9){
+  if (wc() < minWords){
     const extras = [];
     const inStory = paras.join('\n\n');
     const addFresh = arr => arr.forEach(s2 => { if (!inStory.includes(s2)) extras.push(s2); });
@@ -1433,18 +1451,48 @@ function localStory(opts){
     const xrng = mulberry32(seed + 31);
     for (let i = extras.length - 1; i > 0; i--){ const j = Math.floor(xrng() * (i + 1)); [extras[i], extras[j]] = [extras[j], extras[i]]; }
     let gi = 0;
-    while (wc() < target * 0.9 && extras.length){
-      const idx = 1 + (gi++ % Math.max(1, paras.length - 2)); // grow the middle paragraphs
-      paras[idx] += ' ' + extras.pop();
+    while (wc() < minWords && extras.length){
+      const extra = extras.pop();
+      if (technique === '369'){
+        // Each 3-6-9 paragraph must still end with the core intention.
+        const idx = gi++ % paras.length;
+        const marker = '\n' + coreIntent;
+        paras[idx] = paras[idx].replace(marker, ' ' + extra + marker);
+      } else {
+        const idx = 1 + (gi++ % Math.max(1, paras.length - 2)); // grow the middle paragraphs
+        paras[idx] += ' ' + extra;
+      }
     }
   }
-  let body = paras.join('\n\n');
-  let words = body.split(/\s+/).length;
-  while (words > target * 1.18 && paras.length > 3){
-    paras.splice(paras.length - 2, 1); // drop a middle paragraph
-    body = paras.join('\n\n');
-    words = body.split(/\s+/).length;
+
+  // Remove individual middle sentences when a short story starts too long.
+  // Dropping a whole paragraph can undershoot the requested range badly.
+  const splitSentences = text => (text.match(/[^.!?…]+(?:[.!?…]+[\"'”]?|$)/g) || [text])
+    .map(s => s.trim()).filter(Boolean);
+  while (wc() > maxWords){
+    const currentWords = wc();
+    const candidates = [];
+    const indices = technique === '369'
+      ? paras.map((_, i) => i)
+      : paras.map((_, i) => i).slice(1, -1);
+    indices.forEach(pi => {
+      const lines = paras[pi].split('\n');
+      const marker = technique === '369' ? lines.pop() : '';
+      const sentences = splitSentences(lines.join(' '));
+      if (sentences.length < 2) return;
+      sentences.forEach((sentence, si) => {
+        const words = sentence.split(/\s+/).length;
+        if (currentWords - words >= minWords) candidates.push({ pi, si, words, sentences, marker });
+      });
+    });
+    if (!candidates.length) break;
+    const excess = currentWords - maxWords;
+    const enough = candidates.filter(c => c.words >= excess).sort((a,b) => a.words - b.words);
+    const chosen = enough[0] || candidates.sort((a,b) => b.words - a.words)[0];
+    chosen.sentences.splice(chosen.si, 1);
+    paras[chosen.pi] = chosen.sentences.join(' ') + (chosen.marker ? '\n' + chosen.marker : '');
   }
+  let body = paras.join('\n\n');
   if (pov === 'second_person') body = toSecondPerson(body);
 
   const trng = mulberry32(seed + 99);
@@ -1547,7 +1595,7 @@ const Story = {
       <div class="chips" id="ns-sen">${['visual','auditory','kinesthetic','balanced'].map(s =>
         `<button class="chip ${s===senDefault?'sel':''}" data-v="${s}">${s}</button>`).join('')}</div>
       <button class="btn primary mt" id="ns-go" onclick="Story.generate()">${useAI ? '🪄 Write with Claude' : '✦ Write my story'}</button>
-      <p class="sub center mt" style="font-size:.72rem">${useAI ? 'Claude Haiku · ~$0.001 per story · falls back to the built-in writer if offline' : 'Built-in writer · free · add an API key in More → Settings for AI stories'}</p>`);
+      <p class="sub center mt" style="font-size:.72rem">${useAI ? 'Claude Haiku · ~$0.001–$0.004 per story · falls back to the built-in writer if offline' : 'Built-in writer · free · add an API key in More → Settings for AI stories'}</p>`);
     ['ns-tone','ns-len','ns-pov','ns-sen'].forEach(id => {
       $(id).addEventListener('click', e => {
         const b = e.target.closest('.chip'); if (!b) return;
@@ -1588,8 +1636,15 @@ const Story = {
         await new Promise(r => setTimeout(r, 700)); // let the moment breathe
         result = localStory(opts);
       }
+    } catch(e){
+      console.error('Story generation failed:', e);
+      toast('Couldn\'t write that story. Please try again.', true);
+      return;
     } finally {
-      if (btn){ btn.disabled = false; }
+      if (btn){
+        btn.disabled = false;
+        btn.textContent = wantAI ? '🪄 Write with Claude' : '✦ Write my story';
+      }
     }
     const story = { id: uid(), goalId: opts.goal.id, title: result.title, body: result.body,
       technique: opts.technique, tone: opts.tone, length: opts.length, pov: opts.pov,
