@@ -290,7 +290,7 @@ audio{width:100%}
       <div class="storybody" id="rd-body"></div>
       <div class="divider"></div>
       <div class="row">
-        <button class="btn ghost small" id="rd-listen" onclick="TTS.toggleStory()">▶︎ Listen</button>
+        <button class="btn ghost small" id="rd-listen" onclick="Listen.toggle()">▶︎ Listen</button>
         <button class="btn ghost small" onclick="Story.remix()">✨ Remix</button>
         <div class="spacer"></div>
         <button class="iconbtn" onclick="Story.del()" title="Delete">🗑</button>
@@ -367,8 +367,18 @@ audio{width:100%}
 
   <div class="card">
     <h3>⚙️ Settings</h3>
-    <label class="f">Voice for listening</label>
+    <label class="f">Device voice for listening</label>
     <select id="voice-select" onchange="TTS.setVoice(this.value)"></select>
+    <p class="sub mt" style="font-size:.75rem">★ voices sound far more human. On iPhone, download better ones free: Settings → Accessibility → Spoken Content → Voices → English — get a <b>Premium</b> or <b>Enhanced</b> voice (e.g. Ava, Zoe, Evan), then pick it here.</p>
+    <label class="f">Realistic voice — ElevenLabs key (optional)</label>
+    <input type="password" id="elkey-input" placeholder="ElevenLabs API key" autocomplete="off">
+    <div id="el-voice-wrap" class="hidden">
+      <label class="f">Narrator</label>
+      <select id="el-voice-select" onchange="EL.setVoice(this.value)"></select>
+    </div>
+    <p class="sub mt" style="font-size:.75rem">Studio-quality human narration for stories. Free tier at elevenlabs.io covers roughly 10 minutes of new audio a month; each story is synthesized once, then replays free from this device's cache. Key stays on this device. Falls back to the device voice automatically.</p>
+    <button class="btn ghost mt" onclick="EL.saveKey()">Save voice key</button>
+    <div class="divider"></div>
     <label class="f">Story writer</label>
     <select id="mode-select" onchange="Settings.setMode(this.value)">
       <option value="auto">Auto — AI when key is set, else built-in</option>
@@ -542,7 +552,7 @@ const Nav = {
     $('view-' + v).classList.add('active');
     document.querySelectorAll('#tabbar .tab').forEach(t => t.classList.toggle('active', t.dataset.v === v));
     $('tabbar').style.display = (v === 'onboard') ? 'none' : '';
-    TTS.stop();
+    stopAllAudio();
     if (v === 'home') Home.render();
     if (v === 'story') Story.renderList();
     if (v === 'journey') Journey.render();
@@ -659,7 +669,7 @@ const Profiles = {
   },
   switchTo(id){
     Store.db.currentProfileId = id; Store.save();
-    TTS.stop(); Sound.set('off');
+    stopAllAudio(); Sound.set('off');
     Nav.go('home');
     toast(`Hi again, ${Store.p.name} ✦`);
   },
@@ -987,30 +997,50 @@ const Letters = {
 /* ---------------- text-to-speech ---------------- */
 const TTS = {
   voices: [], playing: false,
+  // Higher = more human. Compact/default system voices are what sound robotic;
+  // Premium/Enhanced voices (downloadable in iOS/macOS accessibility settings)
+  // and Chrome's hosted "Google" voices are far more natural.
+  score(v){
+    if (/premium/i.test(v.name)) return 5;
+    if (/enhanced/i.test(v.name)) return 4;
+    if (/natural|neural/i.test(v.name)) return 3;
+    if (/^Google/i.test(v.name)) return 2;
+    if (/compact/i.test(v.name)) return 0;
+    return 1;
+  },
   init(){
     const load = () => {
       this.voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
       if (!this.voices.length) this.voices = speechSynthesis.getVoices();
+      this.voices.sort((a, b) => this.score(b) - this.score(a) || a.name.localeCompare(b.name));
       this.renderVoices();
     };
     load();
     speechSynthesis.onvoiceschanged = load;
   },
+  best(){ return this.voices.length && this.score(this.voices[0]) >= 2 ? this.voices[0] : null; },
   renderVoices(){
     const sel = $('voice-select'); if (!sel) return;
     const cur = Store.p?.settings.voiceURI;
-    sel.innerHTML = '<option value="">System default</option>' +
-      this.voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI===cur?'selected':''}>${esc(v.name)}</option>`).join('');
+    const bst = this.best();
+    sel.innerHTML = `<option value="">${bst ? 'Auto — best on this device (' + esc(bst.name) + ')' : 'System default'}</option>` +
+      this.voices.map(v => {
+        const star = this.score(v) >= 4 ? '★ ' : this.score(v) >= 2 ? '☆ ' : '';
+        return `<option value="${esc(v.voiceURI)}" ${v.voiceURI===cur?'selected':''}>${star}${esc(v.name)}</option>`;
+      }).join('');
   },
   setVoice(uri){ Store.p.settings.voiceURI = uri || null; Store.save(); },
-  setRate(r){ Store.p.settings.rate = +r; Store.save(); },
+  setRate(r){
+    Store.p.settings.rate = +r; Store.save();
+    if (EL.audio) EL.audio.playbackRate = +r;   // apply live to realistic-voice playback too
+  },
   utter(text){
     const u = new SpeechSynthesisUtterance(text);
     const p = Store.p;
-    if (p?.settings.voiceURI){
-      const v = speechSynthesis.getVoices().find(x => x.voiceURI === p.settings.voiceURI);
-      if (v) u.voice = v;
-    }
+    let v = null;
+    if (p?.settings.voiceURI) v = speechSynthesis.getVoices().find(x => x.voiceURI === p.settings.voiceURI);
+    if (!v) v = this.best();
+    if (v) u.voice = v;
     u.rate = p?.settings.rate || 0.95;
     u.pitch = 1;
     return u;
@@ -1043,6 +1073,130 @@ const TTS = {
     const b = $('rd-listen'); if (b) b.textContent = '▶︎ Listen';
   }
 };
+
+/* ---------------- realistic voice (ElevenLabs, optional) ---------------- */
+// Audio clips are cached in IndexedDB keyed by story+voice, so each story is
+// synthesized once and replays are free and instant (and work offline).
+const AudioCache = {
+  db: null,
+  open(){
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('everafter-audio', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('clips');
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async get(k){
+    try {
+      if (!this.db) await this.open();
+      return new Promise(res => {
+        const q = this.db.transaction('clips').objectStore('clips').get(k);
+        q.onsuccess = () => res(q.result || null);
+        q.onerror = () => res(null);
+      });
+    } catch(e){ return null; }
+  },
+  async put(k, blob){
+    try {
+      if (!this.db) await this.open();
+      this.db.transaction('clips', 'readwrite').objectStore('clips').put(blob, k);
+    } catch(e){}
+  }
+};
+
+const EL = {
+  KEY: 'everafter.elkey', DEFAULT_VOICE: '21m00Tcm4TlvDq8ikWAM', // "Rachel"
+  audio: null, playing: false, loading: false,
+  key(){ try { return localStorage.getItem(this.KEY) || ''; } catch(e){ return ''; } },
+  saveKey(){
+    const k = $('elkey-input').value.trim();
+    try {
+      k ? localStorage.setItem(this.KEY, k) : localStorage.removeItem(this.KEY);
+      toast(k ? 'Voice key saved on this device ✦' : 'Voice key removed');
+    } catch(e){ toast('⚠️ This browser is blocking storage, so the key cannot be saved.', true); }
+    this.loadVoices();
+  },
+  voiceId(){ return Store.p?.settings.elVoice || this.DEFAULT_VOICE; },
+  setVoice(id){ Store.p.settings.elVoice = id || null; Store.save(); },
+  async loadVoices(){
+    const wrap = $('el-voice-wrap'); if (!wrap) return;
+    if (!this.key()){ wrap.classList.add('hidden'); return; }
+    try {
+      const res = await fetch('https://api.elevenlabs.io/v1/voices', { headers: { 'xi-api-key': this.key() } });
+      if (!res.ok) throw new Error(res.status === 401 ? 'invalid key' : 'error ' + res.status);
+      const data = await res.json();
+      const cur = this.voiceId();
+      $('el-voice-select').innerHTML = (data.voices || []).map(v =>
+        `<option value="${esc(v.voice_id)}" ${v.voice_id===cur?'selected':''}>${esc(v.name)}</option>`).join('');
+      wrap.classList.remove('hidden');
+    } catch(e){
+      wrap.classList.add('hidden');
+      toast('Couldn\'t reach ElevenLabs (' + e.message + ')');
+    }
+  },
+  async fetchClip(story){
+    const cacheKey = story.id + '|' + this.voiceId();
+    let blob = await AudioCache.get(cacheKey);
+    if (blob && blob.size < 5000) blob = null;   // corrupt/truncated cache entry — refetch
+    if (blob) return blob;
+    const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + this.voiceId(), {
+      method: 'POST',
+      headers: { 'xi-api-key': this.key(), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        text: story.title + '.\n\n' + story.body,
+        model_id: 'eleven_turbo_v2_5',
+        voice_settings: { stability: 0.5, similarity_boost: 0.75 }
+      })
+    });
+    if (!res.ok){
+      const err = await res.json().catch(() => null);
+      throw new Error(err?.detail?.message || err?.detail?.status || ('error ' + res.status));
+    }
+    blob = await res.blob();
+    if (blob.size < 5000) throw new Error('empty audio response');
+    AudioCache.put(cacheKey, blob);
+    return blob;
+  },
+  async toggle(story){
+    if (this.playing || this.loading){ this.stop(); return; }
+    const btn = $('rd-listen');
+    this.loading = true;
+    if (btn) btn.textContent = '⏳ Preparing voice…';
+    try {
+      const blob = await this.fetchClip(story);
+      if (!this.loading) return; // user tapped stop while fetching
+      this.audio = new Audio(URL.createObjectURL(blob));
+      this.audio.playbackRate = Store.p?.settings.rate || 1;
+      this.audio.onended = () => this.stop();
+      await this.audio.play();
+      this.playing = true;
+      if (btn) btn.textContent = '⏸ Stop';
+    } catch(e){
+      this.stop();
+      toast('Realistic voice unavailable (' + (e.message || 'error') + ') — using device voice', true);
+      TTS.toggleStory();
+    } finally { this.loading = false; }
+  },
+  stop(){
+    this.loading = false; this.playing = false;
+    if (this.audio){
+      try { this.audio.pause(); } catch(e){}
+      if (this.audio.src && this.audio.src.startsWith('blob:')) URL.revokeObjectURL(this.audio.src);
+      this.audio = null;
+    }
+    const b = $('rd-listen'); if (b) b.textContent = '▶︎ Listen';
+  }
+};
+
+// One Listen button: realistic voice when a key is set, device voice otherwise.
+const Listen = {
+  toggle(){
+    const s = Story.currentStory(); if (!s) return;
+    if (EL.key()) EL.toggle(s); else TTS.toggleStory();
+  }
+};
+function stopAllAudio(){ TTS.stop(); EL.stop(); }
 
 /* ---------------- soundscapes (WebAudio, generated) ---------------- */
 const Sound = {
@@ -1135,7 +1289,7 @@ const Backup = {
     a.download = `everafter-backup-${todayStr()}.json`;
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-    toast('Backup exported ⬇︎ (API key not included)');
+    toast('Backup exported ⬇︎ (API keys not included)');
   },
   importData(input){
     const f = input.files[0]; if (!f) return;
@@ -1199,6 +1353,8 @@ const More = {
     // settings
     $('mode-select').value = p.settings.mode || 'auto';
     $('apikey-input').value = Settings.apiKey();
+    $('elkey-input').value = EL.key();
+    EL.loadVoices();
     const rate = $('tts-rate'); if (rate) rate.value = p.settings.rate || 0.95;
     TTS.renderVoices();
     document.querySelectorAll('#sound-chips .chip').forEach(c => c.classList.toggle('sel', c.dataset.s === Sound.mode));
@@ -1685,7 +1841,7 @@ const Story = {
     window.scrollTo(0, 0);
   },
   closeReader(){
-    TTS.stop();
+    stopAllAudio();
     this.currentId = null;
     $('story-reader').classList.add('hidden');
     $('story-list-wrap').classList.remove('hidden');
@@ -1694,14 +1850,14 @@ const Story = {
   remix(){
     const s = this.currentStory(); if (!s) return;
     const goal = Store.p.goals.find(x => x.id === s.goalId) || { id: s.goalId, title: $('rd-meta').textContent.split('·')[0].trim(), category: 'specific', description: '' };
-    TTS.stop();
+    stopAllAudio();
     toast('Remixing ✨');
     this.generate({ goal, technique: s.technique, tone: s.tone, length: s.length, pov: s.pov, sensory: s.sensory,
       seed: hashStr(s.id + Date.now()) });
   },
   del(){
     if (!confirm('Delete this story?')) return;
-    TTS.stop();
+    stopAllAudio();
     Store.p.stories = Store.p.stories.filter(x => x.id !== this.currentId);
     Store.save();
     this.closeReader();

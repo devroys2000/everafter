@@ -28,6 +28,13 @@ The free built-in writer works offline and varies every time. For fully personal
 
 The key is stored only on that device and calls Anthropic directly — no middleman server. If the API is unreachable, the app falls back to the built-in writer automatically.
 
+## Voice quality (listen mode)
+
+The default system voice is the robotic-sounding "compact" one. Two upgrades:
+
+1. **Free — better device voice.** On iPhone: Settings → Accessibility → Spoken Content → Voices → English → download a **Premium** or **Enhanced** voice (Ava, Zoe, Evan…). The app marks the good ones with ★ in More → Settings and auto-uses the best one available.
+2. **Studio quality — ElevenLabs.** Create a free account at [elevenlabs.io](https://elevenlabs.io), copy your API key from the profile menu, and paste it in **More → Settings → Realistic voice**. The free tier covers ~10 minutes of *new* audio per month; each story is synthesized once and replays free from the on-device cache. The key stays on your device, and the app falls back to the device voice if the service is unreachable.
+
 ## Important notes
 
 - **Backups:** data lives in the browser's storage. Use **More → Backup → Export** occasionally (saves a JSON file). Clearing Safari website data erases the app's data. The API key is never included in backups.
